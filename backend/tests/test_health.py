@@ -13,6 +13,7 @@ def test_health_reports_ok_with_embedded_qdrant(client: TestClient) -> None:
         "qdrant": "ok",
         "llm": "not_configured",
         "demo_mode": False,
+        "max_upload_mb": 20,
     }
 
 

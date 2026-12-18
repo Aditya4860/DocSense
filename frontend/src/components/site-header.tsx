@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -20,14 +21,28 @@ function isActive(pathname: string, href: string): boolean {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Ctrl+K starts a new chat from any page (the chat page handles it itself).
+  useEffect(() => {
+    if (pathname === "/") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        router.push("/");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pathname, router]);
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-6 border-b px-4 lg:px-6">
-      <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b px-3 sm:gap-6 sm:px-4 lg:px-6">
+      <Link href="/" aria-label="DocSense home" className="flex items-center gap-2 font-semibold tracking-tight">
         <span aria-hidden className="text-primary">
           ◆
         </span>
-        DocSense
+        <span className="hidden sm:inline">DocSense</span>
       </Link>
       <nav aria-label="Main" className="flex items-center gap-1">
         {NAV_ITEMS.map((item) => (
@@ -36,7 +51,7 @@ export function SiteHeader() {
             href={item.href}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
+              "rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground sm:px-3",
               "focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
               isActive(pathname, item.href) && "bg-accent text-foreground",
             )}

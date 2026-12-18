@@ -128,3 +128,42 @@
     @apply font-sans;
   }
 }
+@layer components {
+  .answer-markdown {
+    @apply leading-relaxed;
+  }
+  .answer-markdown > * + * {
+    @apply mt-3;
+  }
+  .answer-markdown ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  .answer-markdown ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+  .answer-markdown strong {
+    @apply font-semibold;
+  }
+  .answer-markdown code {
+    @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em];
+  }
+  .answer-markdown table {
+    @apply w-full border-collapse text-left text-[0.85rem];
+  }
+  .answer-markdown th,
+  .answer-markdown td {
+    @apply border px-2 py-1 align-top;
+  }
+  .answer-markdown th {
+    @apply bg-muted font-medium;
+  }
+  .answer-markdown a {
+    @apply text-primary underline underline-offset-2;
+  }
+}
+
+.pdf-highlight {
+  background-color: rgb(250 204 21 / 0.45);
+  border-radius: 2px;
+  color: transparent;
+}

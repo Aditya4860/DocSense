@@ -20,14 +20,17 @@ class HealthResponse(BaseModel):
     qdrant: DependencyState
     llm: DependencyState
     demo_mode: bool
+    max_upload_mb: int
 
 
 @router.get("/health")
 async def health() -> HealthResponse:
+    settings = get_settings()
     qdrant_ok = await asyncio.to_thread(qdrant_reachable)
     return HealthResponse(
         status="ok",
         qdrant="ok" if qdrant_ok else "unreachable",
         llm=await llm_state(),
-        demo_mode=get_settings().demo_mode,
+        demo_mode=settings.demo_mode,
+        max_upload_mb=settings.max_upload_mb,
     )

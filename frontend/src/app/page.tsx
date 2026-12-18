@@ -1,18 +1,11 @@
-import { BackendStatus } from "@/components/backend-status";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Suspense } from "react";
 
-export default function HomePage() {
+import { ChatPage } from "@/components/chat/chat-page";
+
+export default function Home() {
   return (
-    <div className="flex h-full items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>System status</CardTitle>
-          <CardDescription>Live health of the DocSense API and its dependencies.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <BackendStatus />
-        </CardContent>
-      </Card>
-    </div>
+    <Suspense>
+      <ChatPage />
+    </Suspense>
   );
 }

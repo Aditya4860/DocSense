@@ -8,7 +8,9 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
 - [x] Phase 2: Retrieval and answers (84 tests, LLM mocked; real `curl -N /chat` with Gemini
   gemini-3.5-flash-lite: cited answer from SP 800-63B p.25, follow-up rewritten, unrelated
   question refused without an LLM call)
-- [ ] Phase 3: Frontend
+- [x] Phase 3: Frontend (lint, tsc, build pass; Edge walkthrough: upload went Processing to Ready,
+  answer streamed with steps, citation opened SP 800-63B p.25 with 11 highlighted spans, dark mode,
+  390px mobile with no horizontal overflow; 14 screenshots in docs/screenshots/)
 - [ ] Phase 4: Evaluation
 - [ ] Phase 5: Production polish
 - [ ] Phase 6: README and showcase
@@ -23,7 +25,11 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   but rbi.org.in / rbidocs.rbi.org.in block this machine. Swappable: replace backend/data/samples.
 
 ## Next up
-Phase 3: frontend (chat page with streaming and sources panel, documents page, PDF viewer).
+Phase 4: evaluation (testset, metrics, eval runner and configs, /eval API, Evaluation page;
+the nav link to /eval 404s until then).
+
+Screenshot walkthrough scripts (playwright-core driving the system Edge) lived in the session
+scratchpad; re-create them if screenshots need refreshing.
 
 LLM setup in the user's `.env`: Gemini through the OpenAI-compatible endpoint, model
 gemini-3.5-flash-lite, LLM_EFFORT=low. gemini-3.8-flash and gemini-flash-latest returned 503

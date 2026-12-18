@@ -30,3 +30,8 @@ cd frontend && pnpm install && pnpm dev                         # UI on :3000
   reranking, follow-up rewriting, a refusal guardrail and prompt-injection sanitizing, citation
   checking, OpenAI-compatible (Groq, Gemini, OpenAI, Ollama) and Anthropic adapters, streaming
   `POST /chat` (SSE), conversation history and answer feedback.
+- Phase 3 (frontend): done. Chat with streamed answers, a step indicator and citation chips; a
+  sources pane whose cards open the PDF at the cited page with the snippet highlighted; chat
+  history, document scope, feedback and copy; a documents page with drag-and-drop upload,
+  live status and delete; dark mode and a tabbed mobile layout. Screenshots in
+  `docs/screenshots/`.
