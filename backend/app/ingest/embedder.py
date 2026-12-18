@@ -54,7 +54,12 @@ class SentenceTransformerEmbedder:
         return self._encode([self._instruction + text])[0]
 
 
-@lru_cache
 def get_embedder(model_name: str = "") -> Embedder:
     """One loaded model per name for the life of the process (default: EMBEDDING_MODEL)."""
-    return SentenceTransformerEmbedder(model_name or get_settings().embedding_model)
+    return load_embedder(model_name or get_settings().embedding_model)
+
+
+@lru_cache
+def load_embedder(model_name: str) -> Embedder:
+    """Cached by the resolved name, so the default and its explicit name share one model."""
+    return SentenceTransformerEmbedder(model_name)

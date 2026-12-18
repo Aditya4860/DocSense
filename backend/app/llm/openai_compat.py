@@ -7,7 +7,15 @@ import openai
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
-from app.llm.base import ChatMessage, Effort, LLMError, Usage, estimate_tokens
+from app.llm.base import (
+    DEFAULT_OPTIONS,
+    ChatMessage,
+    Effort,
+    LLMError,
+    RequestOptions,
+    Usage,
+    estimate_tokens,
+)
 
 # Reasoning models (Gemini 3+, OpenAI o-series) count thinking tokens against this cap.
 MAX_OUTPUT_TOKENS = 8192
@@ -33,11 +41,19 @@ def to_openai(message: ChatMessage) -> ChatCompletionMessageParam:
 
 class OpenAICompatClient:
     def __init__(
-        self, base_url: str, api_key: str, model: str, effort: Effort | Literal[""] = ""
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        effort: Effort | Literal[""] = "",
+        options: RequestOptions = DEFAULT_OPTIONS,
     ) -> None:
         # Local servers such as Ollama accept any key, but the SDK requires one.
         self._client = AsyncOpenAI(
-            base_url=base_url, api_key=api_key or "unused", timeout=60.0, max_retries=2
+            base_url=base_url,
+            api_key=api_key or "unused",
+            timeout=options.timeout,
+            max_retries=options.max_retries,
         )
         self._model = model
         self._effort: Effort | None = effort or None

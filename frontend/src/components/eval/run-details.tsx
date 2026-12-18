@@ -3,9 +3,9 @@
 import { ChevronDown, CircleCheck, CircleMinus, CircleX } from "lucide-react";
 import { useState } from "react";
 
+import { SegmentedControl } from "@/components/segmented-control";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { documentTitle, formatDateTime, formatDuration } from "@/lib/format";
 import { useEvalRun } from "@/lib/queries";
@@ -165,13 +165,16 @@ export function RunDetails({
             {model}.
           </CardDescription>
         </div>
-        <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-          <TabsList aria-label="Filter questions">
-            <TabsTrigger value="all">All {run.results.length}</TabsTrigger>
-            <TabsTrigger value="passed">Passed {passed.length}</TabsTrigger>
-            <TabsTrigger value="failed">Failed {failed.length}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <SegmentedControl
+          label="Filter questions"
+          value={filter}
+          options={[
+            { value: "all", label: `All ${run.results.length}` },
+            { value: "passed", label: `Passed ${passed.length}` },
+            { value: "failed", label: `Failed ${failed.length}` },
+          ]}
+          onChange={setFilter}
+        />
       </CardHeader>
       <CardContent className="px-0">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y bg-muted/40 px-6 py-2 text-xs text-muted-foreground">

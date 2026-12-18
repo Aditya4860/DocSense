@@ -90,6 +90,9 @@ def rebuild_bm25(session: Session) -> None:
 
 def index_chunks(session: Session, document: Document, chunks: list[TextChunk]) -> None:
     vectors = get_embedder().embed_documents([chunk.text for chunk in chunks])
+    # Replace whatever an earlier, interrupted or differently chunked ingestion left behind.
+    delete_vectors(document.id)
+    session.exec(delete(Chunk).where(col(Chunk.document_id) == document.id))
     upsert_vectors(get_settings().qdrant_collection, chunks, vectors, document.name)
     session.add_all(
         Chunk(

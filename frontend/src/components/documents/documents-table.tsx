@@ -67,17 +67,17 @@ function DeleteButton({ document }: { document: DocumentInfo }) {
   );
 }
 
-function SkeletonRows() {
+function SkeletonRows({ columns }: { columns: number }) {
   return [0, 1, 2].map((i) => (
     <TableRow key={i}>
-      <TableCell colSpan={6}>
+      <TableCell colSpan={columns}>
         <Skeleton className="h-6 w-full" />
       </TableCell>
     </TableRow>
   ));
 }
 
-export function DocumentsTable() {
+export function DocumentsTable({ canDelete }: { canDelete: boolean }) {
   const { data: documents, isPending, isError, error } = useDocuments();
 
   if (isError) {
@@ -101,14 +101,16 @@ export function DocumentsTable() {
             <TableHead className="hidden text-right sm:table-cell">Chunks</TableHead>
             <TableHead className="w-px">Status</TableHead>
             <TableHead className="hidden md:table-cell">Uploaded</TableHead>
-            <TableHead className="w-12">
-              <span className="sr-only">Actions</span>
-            </TableHead>
+            {canDelete ? (
+              <TableHead className="w-12">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            ) : null}
           </TableRow>
         </TableHeader>
         <TableBody>
           {isPending ? (
-            <SkeletonRows />
+            <SkeletonRows columns={canDelete ? 6 : 5} />
           ) : (
             documents.map((document) => (
               <TableRow key={document.id}>
@@ -144,9 +146,11 @@ export function DocumentsTable() {
                 <TableCell className="hidden text-muted-foreground md:table-cell">
                   {formatDate(document.created_at)}
                 </TableCell>
-                <TableCell>
-                  <DeleteButton document={document} />
-                </TableCell>
+                {canDelete ? (
+                  <TableCell>
+                    <DeleteButton document={document} />
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))
           )}

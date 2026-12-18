@@ -21,6 +21,7 @@ class EvalConfig(BaseModel):
     chunk_overlap: int = Field(default=64, ge=0)
     retrieval_mode: RetrievalMode
     top_k: int = Field(default=5, gt=0)
+    rerank_pool: int = Field(default=20, gt=0)
     embedding_model: str
     llm: str | None = ""
 

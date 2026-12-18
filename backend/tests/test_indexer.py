@@ -6,15 +6,18 @@ from sqlmodel import Session, col, select
 
 from app.config import get_settings
 from app.db import get_engine, init_db
+from app.ingest.chunker import TextChunk
 from app.ingest.indexer import (
     chunk_point_id,
     document_filter,
     ingest_document,
     remove_document,
+    upsert_vectors,
 )
 from app.models import Chunk, Document, DocumentStatus
 from app.retrieval.bm25 import BM25Index
 from app.vector_store import get_qdrant
+from tests.helpers import HashEmbedder
 
 pytestmark = pytest.mark.usefixtures("fake_models")
 
@@ -104,3 +107,17 @@ def test_remove_document_clears_vectors_chunks_and_keywords(
     assert chunk_point_id(keep_id, 0) in index.chunk_ids
     assert keep_path.exists()
     assert not drop_path.exists()
+
+
+def test_vectors_left_by_an_interrupted_attempt_are_replaced(fixture_pdf: Path) -> None:
+    document_id = add_document(fixture_pdf)
+    leftover = TextChunk(document_id, page=1, chunk_index=999, text="stale", token_count=1)
+    collection = get_settings().qdrant_collection
+    upsert_vectors(collection, [leftover], HashEmbedder().embed_documents(["stale"]), "x.pdf")
+
+    ingest_document(document_id)
+
+    with Session(get_engine()) as session:
+        document = session.get(Document, document_id)
+        assert document is not None
+        assert vector_count(document_id) == document.chunk_count

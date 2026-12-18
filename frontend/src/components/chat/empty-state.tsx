@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowUpRight, TriangleAlert, Upload } from "lucide-react";
+import { ArrowUpRight, Files, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useHealth } from "@/lib/queries";
 import type { DocumentInfo } from "@/lib/types";
 
@@ -59,10 +60,25 @@ function LlmNotice() {
 
 interface EmptyStateProps {
   documents: DocumentInfo[];
+  /** While true, placeholder cards hold the suggestions' place, so nothing below them jumps. */
+  loading: boolean;
   onAsk: (question: string) => void;
 }
 
-export function EmptyState({ documents, onAsk }: EmptyStateProps) {
+function SuggestionSkeletons() {
+  return (
+    <ul aria-hidden className="grid w-full gap-2 sm:grid-cols-2">
+      {Array.from({ length: MAX_SUGGESTIONS }, (_, i) => (
+        <li key={i}>
+          <Skeleton className="h-[76px] rounded-xl" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function EmptyState({ documents, loading, onAsk }: EmptyStateProps) {
+  const { data: health } = useHealth();
   const ready = new Set(documents.filter((d) => d.status === "ready").map((d) => d.name));
   const suggestions = SUGGESTIONS.filter((s) => ready.has(s.file)).slice(0, MAX_SUGGESTIONS);
 
@@ -78,7 +94,8 @@ export function EmptyState({ documents, onAsk }: EmptyStateProps) {
         </p>
       </div>
       <LlmNotice />
-      {suggestions.length > 0 ? (
+      {loading ? <SuggestionSkeletons /> : null}
+      {!loading && suggestions.length > 0 ? (
         <ul className="grid w-full gap-2 sm:grid-cols-2">
           {suggestions.map((suggestion) => (
             <li key={suggestion.question}>
@@ -102,8 +119,8 @@ export function EmptyState({ documents, onAsk }: EmptyStateProps) {
       ) : null}
       <Button variant="outline" asChild>
         <Link href="/documents">
-          <Upload aria-hidden />
-          Upload your own PDF
+          {health?.demo_mode ? <Files aria-hidden /> : <Upload aria-hidden />}
+          {health?.demo_mode ? "See the sample documents" : "Upload your own PDF"}
         </Link>
       </Button>
     </div>

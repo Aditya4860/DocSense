@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import get_settings
 from tests.helpers import reset_caches
 
 pytestmark = pytest.mark.usefixtures("fake_models")
@@ -68,3 +69,17 @@ def test_delete_removes_document_and_file(client: TestClient, fixture_pdf: Path)
     assert client.get("/documents").json() == []
     assert client.get(f"/documents/{document_id}/file").status_code == 404
     assert client.delete(f"/documents/{document_id}").status_code == 404
+
+
+def test_demo_mode_keeps_the_library_to_the_samples(
+    client: TestClient, fixture_pdf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = [("files", ("guide.pdf", fixture_pdf.read_bytes(), "application/pdf"))]
+    document_id = client.post("/documents", files=files).json()[0]["id"]
+    monkeypatch.setenv("DEMO_MODE", "true")
+    get_settings.cache_clear()
+
+    blocked = upload(client, "more.pdf", fixture_pdf.read_bytes())
+    assert blocked["status_code"] == 403
+    assert client.delete(f"/documents/{document_id}").status_code == 403
+    assert [d["name"] for d in client.get("/documents").json()] == ["guide.pdf"]

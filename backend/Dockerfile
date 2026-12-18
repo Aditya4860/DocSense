@@ -20,8 +20,15 @@ COPY --from=builder --chown=app:app /app /app
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/app/.cache/huggingface \
+    HF_HUB_DISABLE_PROGRESS_BARS=1 \
     STORAGE_DIR=/app/storage
 RUN mkdir -p /app/storage /app/.cache/huggingface && chown -R app:app /app/storage /app/.cache
 USER app
+# Bake the models into the image: no download at start, nor on every restart of a host whose
+# disk is not persistent (Hugging Face Spaces). Other models set at runtime download on first use.
+ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+ARG RERANKER_MODEL=BAAI/bge-reranker-base
+RUN python -c "import sys; from sentence_transformers import CrossEncoder, SentenceTransformer; \
+SentenceTransformer(sys.argv[1]); CrossEncoder(sys.argv[2])" "$EMBEDDING_MODEL" "$RERANKER_MODEL"
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

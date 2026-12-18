@@ -5,7 +5,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
@@ -14,6 +14,7 @@ from app.answer.generator import answer_events
 from app.db import get_engine, get_session
 from app.llm.base import ChatMessage, LLMError
 from app.models import Conversation, Message, UtcDatetime, utcnow
+from app.rate_limit import limit_chat
 
 router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -127,7 +128,8 @@ async def event_stream(
 
 
 @router.post("/chat")
-def chat(body: ChatRequest, session: SessionDep) -> StreamingResponse:
+@limit_chat
+def chat(request: Request, body: ChatRequest, session: SessionDep) -> StreamingResponse:
     conversation_id, history = start_turn(session, body)
     return StreamingResponse(
         event_stream(conversation_id, body, history),

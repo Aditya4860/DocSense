@@ -217,3 +217,27 @@ def test_cost_uses_prices_per_million_tokens(monkeypatch: pytest.MonkeyPatch) ->
     reset_caches()
 
     assert cost(Usage(1_000_000, 100_000), get_settings()) == pytest.approx(3.0)
+
+
+@pytest.mark.parametrize(
+    ("provider", "client_type"),
+    [("openai_compat", OpenAICompatClient), ("anthropic", AnthropicClient)],
+)
+def test_timeout_and_retries_come_from_settings(
+    monkeypatch: pytest.MonkeyPatch, provider: str, client_type: type
+) -> None:
+    for name, value in {
+        "LLM_PROVIDER": provider,
+        "LLM_MODEL": "model-x",
+        "LLM_API_KEY": "key",
+        "LLM_TIMEOUT": "12",
+        "LLM_MAX_RETRIES": "0",
+    }.items():
+        monkeypatch.setenv(name, value)
+    reset_caches()
+
+    client = get_llm()
+
+    assert isinstance(client, client_type)
+    assert isinstance(client, OpenAICompatClient | AnthropicClient)
+    assert (client._client.timeout, client._client.max_retries) == (12.0, 0)

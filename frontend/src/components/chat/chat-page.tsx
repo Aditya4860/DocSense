@@ -1,7 +1,7 @@
 "use client";
 
 import { PanelLeft } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Composer, type ComposerHandle } from "@/components/chat/composer";
@@ -10,10 +10,10 @@ import { type Scope } from "@/components/chat/document-scope";
 import { EmptyState } from "@/components/chat/empty-state";
 import { MessageList } from "@/components/chat/message-list";
 import { useChat, type UiMessage } from "@/components/chat/use-chat";
+import { SegmentedControl } from "@/components/segmented-control";
 import { SourcesPane } from "@/components/sources/sources-pane";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCost, formatDuration, plural } from "@/lib/format";
 import { useDocuments } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -36,9 +36,9 @@ function statusLine(scope: Scope, readyCount: number, last: UiMessage | undefine
   return parts.join(" · ");
 }
 
-export function ChatPage() {
+/** `conversationId` comes from the URL (`/?c=...`), read on the server so the page prerenders. */
+export function ChatPage({ conversationId }: { conversationId: string | null }) {
   const router = useRouter();
-  const conversationId = useSearchParams().get("c");
   const composerRef = useRef<ComposerHandle>(null);
   const [scope, setScope] = useState<Scope>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -58,6 +58,7 @@ export function ChatPage() {
   const answers = chat.messages.filter((m) => m.role === "assistant");
   const lastAnswer = answers.at(-1);
   const shownMessage = answers.find((m) => m.id === selection?.messageId) ?? lastAnswer;
+  const sourceCount = shownMessage?.sources.length ?? 0;
   const openSource = shownMessage && shownMessage.id === selection?.messageId ? selection.n : null;
 
   const openConversation = useCallback(
@@ -131,14 +132,16 @@ export function ChatPage() {
             <div className="h-full pt-9">{sidebar}</div>
           </SheetContent>
         </Sheet>
-        <Tabs value={tab} onValueChange={(value) => showTab(value as MobileTab)} className="ml-auto">
-          <TabsList>
-            <TabsTrigger value="chat">Chat</TabsTrigger>
-            <TabsTrigger value="sources">
-              Sources{shownMessage?.sources.length ? ` (${shownMessage.sources.length})` : ""}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <SegmentedControl
+          label="Show"
+          value={tab}
+          options={[
+            { value: "chat", label: "Chat" },
+            { value: "sources", label: sourceCount ? `Sources (${sourceCount})` : "Sources" },
+          ]}
+          onChange={showTab}
+          className="ml-auto"
+        />
       </div>
       <div className="flex min-h-0 flex-1">
         <aside aria-label="Chat history" className="hidden w-[260px] shrink-0 border-r bg-sidebar xl:block">
@@ -150,7 +153,7 @@ export function ChatPage() {
         >
           {chat.messages.length === 0 && !chat.loading ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <EmptyState documents={allDocuments} onAsk={ask} />
+              <EmptyState documents={allDocuments} loading={documentsLoading} onAsk={ask} />
             </div>
           ) : (
             <MessageList

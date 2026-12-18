@@ -7,7 +7,7 @@ import anthropic
 from anthropic.types import Message, MessageParam, OutputConfigParam
 from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaOutputConfigParam
 
-from app.llm.base import ChatMessage, Effort, LLMError, Usage
+from app.llm.base import DEFAULT_OPTIONS, ChatMessage, Effort, LLMError, RequestOptions, Usage
 
 # Thinking tokens count against this cap, so leave generous room; billing follows actual use.
 MAX_OUTPUT_TOKENS = 16_000
@@ -49,9 +49,17 @@ def beta_turns(messages: Sequence[ChatMessage]) -> list[BetaMessageParam]:
 
 
 class AnthropicClient:
-    def __init__(self, api_key: str, model: str, effort: Effort | Literal[""]) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        effort: Effort | Literal[""],
+        options: RequestOptions = DEFAULT_OPTIONS,
+    ) -> None:
         # No key means the SDK resolves ANTHROPIC_API_KEY or an `ant auth login` profile.
-        self._client = anthropic.AsyncAnthropic(api_key=api_key or None, timeout=60.0)
+        self._client = anthropic.AsyncAnthropic(
+            api_key=api_key or None, timeout=options.timeout, max_retries=options.max_retries
+        )
         self._model = model
         self._effort: Effort | None = effort or None
 

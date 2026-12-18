@@ -7,11 +7,12 @@ import { useEffect } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
+// The Evaluation page carries the charting library; prefetching it would slow the chat page.
+const NAV_ITEMS: ReadonlyArray<{ href: string; label: string; prefetch?: false }> = [
   { href: "/", label: "Chat" },
   { href: "/documents", label: "Documents" },
-  { href: "/eval", label: "Evaluation" },
-] as const;
+  { href: "/eval", label: "Evaluation", prefetch: false },
+];
 
 const GITHUB_URL = process.env.NEXT_PUBLIC_GITHUB_URL;
 
@@ -49,6 +50,7 @@ export function SiteHeader() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={item.prefetch}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
             className={cn(
               "rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground sm:px-3",

@@ -57,6 +57,16 @@ def store_upload(session: Session, name: str, content: bytes) -> Document:
     return document
 
 
+def require_editable_library() -> None:
+    if get_settings().demo_mode:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "The public demo is limited to the sample documents."
+        )
+
+
+EditableLibrary = Depends(require_editable_library)
+
+
 def get_document_or_404(session: Session, document_id: str) -> Document:
     document = session.get(Document, document_id)
     if document is None:
@@ -64,7 +74,7 @@ def get_document_or_404(session: Session, document_id: str) -> Document:
     return document
 
 
-@router.post("", status_code=status.HTTP_202_ACCEPTED)
+@router.post("", status_code=status.HTTP_202_ACCEPTED, dependencies=[EditableLibrary])
 async def upload_documents(
     files: list[UploadFile], background: BackgroundTasks, session: SessionDep
 ) -> list[DocumentOut]:
@@ -97,7 +107,9 @@ def document_file(document_id: str, session: SessionDep) -> FileResponse:
     )
 
 
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{document_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[EditableLibrary]
+)
 def delete_document(document_id: str, session: SessionDep) -> None:
     document = get_document_or_404(session, document_id)
     if document.status in {DocumentStatus.QUEUED, DocumentStatus.PROCESSING}:

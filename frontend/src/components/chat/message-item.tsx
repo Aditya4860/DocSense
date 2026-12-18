@@ -1,17 +1,25 @@
 "use client";
 
 import { CircleAlert, Copy, Info, ThumbsDown, ThumbsUp } from "lucide-react";
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
-import { MarkdownAnswer } from "@/components/chat/markdown-answer";
 import { StepIndicator } from "@/components/chat/step-indicator";
 import type { UiMessage } from "@/components/chat/use-chat";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCost, formatDuration, formatTokens, plural } from "@/lib/format";
 import type { Rating } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+// The Markdown renderer is the chat page's largest dependency: load it with the first answer,
+// not with the page.
+const MarkdownAnswer = dynamic(
+  () => import("@/components/chat/markdown-answer").then((module) => module.MarkdownAnswer),
+  { loading: () => <Skeleton className="h-5 w-3/4" /> },
+);
 
 function metaLine(message: UiMessage): string {
   const parts = [plural(message.sources.length, "source")];

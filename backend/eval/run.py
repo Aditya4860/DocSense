@@ -22,7 +22,7 @@ from app.db import get_engine, init_db
 from app.llm.base import Usage, cost, get_llm
 from app.llm.prompts import NOT_COVERED, answer_messages, format_sources
 from app.models import EvalResult, EvalRun, EvalRunStatus, utcnow
-from app.retrieval.pipeline import SearchSpace, retrieve
+from app.retrieval.pipeline import SearchSpace, query_vector, retrieve
 from app.retrieval.vector import Candidate
 from app.vector_store import close_qdrant
 from eval.config import EvalConfig, load_config
@@ -67,6 +67,8 @@ def create_run(config: EvalConfig, questions: Sequence[EvalQuestion], retrieval_
 def build_context(run: EvalRun, config: EvalConfig, rebuild: bool) -> RunContext:
     settings = get_settings()
     space = ensure_index(config, sample_pdfs(), rebuild)
+    # Every run embeds its questions afresh, so a config run second doesn't time cache hits.
+    query_vector.cache_clear()
     model, judge_model = run.config.get("llm"), run.config.get("judge")
     if not model:
         return RunContext(config, space, None, None, settings.rerank_min_score)
@@ -131,10 +133,12 @@ async def grade(
 
 
 async def evaluate(run_id: str, question: EvalQuestion, ctx: RunContext) -> EvalResult:
-    mode, top_k = ctx.config.retrieval_mode, ctx.config.top_k
+    mode, top_k, pool = ctx.config.retrieval_mode, ctx.config.top_k, ctx.config.rerank_pool
     async with ctx.retrieval_lock:
         started = time.perf_counter()
-        candidates = await asyncio.to_thread(retrieve, ctx.space, question.question, mode, top_k)
+        candidates = await asyncio.to_thread(
+            retrieve, ctx.space, question.question, mode, top_k, None, pool
+        )
         seconds = time.perf_counter() - started
     result = retrieval_result(run_id, question, candidates, top_k)
     refused = should_refuse(mode, [c.score for c in candidates], ctx.min_score)

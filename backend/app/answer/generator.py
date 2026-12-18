@@ -88,7 +88,9 @@ async def answer_events(
         yield "status", {"step": "rewriting"}
         query = await standalone_question(question, history, llm, usage)
     yield "status", {"step": "searching", "query": query}
-    shortlist = await asyncio.to_thread(search, default_space(), query, mode, top_k, document_ids)
+    shortlist = await asyncio.to_thread(
+        search, default_space(), query, mode, top_k, document_ids, settings.rerank_pool
+    )
     if mode == "hybrid_rerank":
         yield "status", {"step": "reranking"}
     candidates = await asyncio.to_thread(finalise, query, mode, shortlist, top_k)

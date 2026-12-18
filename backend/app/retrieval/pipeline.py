@@ -6,6 +6,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 from app.config import RetrievalMode, get_settings
@@ -15,7 +16,9 @@ from app.retrieval.hybrid import normalised_rrf, reciprocal_rank_fusion
 from app.retrieval.reranker import get_reranker, rerank
 from app.retrieval.vector import Candidate, fetch_chunks, vector_search
 
-RERANK_POOL = 20
+CANDIDATES = 20  # taken from each retriever (dense, BM25) before fusion
+RERANK_POOL = 20  # fused candidates the cross-encoder scores (RERANK_POOL setting)
+QUERY_CACHE_SIZE = 1024
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,19 @@ class SearchSpace:
 def default_space() -> SearchSpace:
     settings = get_settings()
     return SearchSpace(settings.qdrant_collection, settings.bm25_path, settings.embedding_model)
+
+
+@lru_cache(maxsize=QUERY_CACHE_SIZE)
+def query_vector(model_name: str, query: str) -> tuple[float, ...]:
+    """Repeated questions (the suggested ones, retries) skip the embedding model."""
+    return tuple(get_embedder(model_name).embed_query(query))
+
+
+def warm_up() -> None:
+    """Load the models at startup, so the first question doesn't wait ~25 s for them."""
+    get_embedder().embed_query("warm up")
+    if get_settings().retrieval_mode == "hybrid_rerank":
+        get_reranker().score("warm up", ["warm up"])
 
 
 def fuse(
@@ -47,14 +63,15 @@ def search(
     mode: RetrievalMode,
     top_k: int,
     document_ids: Sequence[str] | None = None,
+    rerank_pool: int = RERANK_POOL,
 ) -> list[Candidate]:
-    query_vector = get_embedder(space.embedding_model).embed_query(query)
+    vector = list(query_vector(space.embedding_model, query))
     if mode == "vector":
-        return vector_search(space.collection, query_vector, top_k, document_ids)
-    dense = vector_search(space.collection, query_vector, RERANK_POOL, document_ids)
+        return vector_search(space.collection, vector, top_k, document_ids)
+    dense = vector_search(space.collection, vector, CANDIDATES, document_ids)
     allowed = set(document_ids) if document_ids else None
-    sparse = load_cached(space.bm25_path).search(query, RERANK_POOL, allowed)
-    limit = RERANK_POOL if mode == "hybrid_rerank" else top_k
+    sparse = load_cached(space.bm25_path).search(query, CANDIDATES, allowed)
+    limit = rerank_pool if mode == "hybrid_rerank" else top_k
     return fuse(space, dense, [chunk_id for chunk_id, _ in sparse], limit)
 
 
@@ -72,5 +89,7 @@ def retrieve(
     mode: RetrievalMode,
     top_k: int,
     document_ids: Sequence[str] | None = None,
+    rerank_pool: int = RERANK_POOL,
 ) -> list[Candidate]:
-    return finalise(query, mode, search(space, query, mode, top_k, document_ids), top_k)
+    shortlist = search(space, query, mode, top_k, document_ids, rerank_pool)
+    return finalise(query, mode, shortlist, top_k)

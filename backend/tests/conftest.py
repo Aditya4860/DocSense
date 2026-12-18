@@ -27,6 +27,9 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv("QDRANT_URL", "")
     monkeypatch.setenv("LLM_MODEL", "")
     monkeypatch.setenv("DEMO_MODE", "false")
+    monkeypatch.setenv("WARM_MODELS", "false")
+    monkeypatch.setenv("LOAD_SAMPLES_ON_STARTUP", "false")
+    monkeypatch.setenv("RATE_LIMIT", "1000/minute")
     reset_caches()
     yield
     reset_caches()

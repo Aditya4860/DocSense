@@ -1,6 +1,7 @@
 """Ingest the bundled sample PDFs: `uv run python -m app.ingest.load_samples`."""
 
 import logging
+import uuid
 
 from sqlmodel import Session, col, select
 
@@ -12,13 +13,25 @@ from app.vector_store import close_qdrant
 
 logger = logging.getLogger(__name__)
 
+SAMPLE_NAMESPACE = uuid.UUID("0b7a3f6e-2c1d-4e8a-9f5b-6d4c3a2b1e0f")
+
+
+def sample_document_id(name: str) -> str:
+    """Stable across fresh databases, so re-ingesting overwrites a sample's vectors in a
+    persistent Qdrant (point ids derive from the document id) instead of duplicating them."""
+    return uuid.uuid5(SAMPLE_NAMESPACE, name).hex
+
 
 def register_new_samples(session: Session) -> list[str]:
     """Add a row for each sample PDF not loaded yet; return the new document ids."""
     loaded = set(session.exec(select(Document.name).where(col(Document.is_sample))).all())
     new_documents = [
         Document(
-            name=path.name, file_path=str(path), size_bytes=path.stat().st_size, is_sample=True
+            id=sample_document_id(path.name),
+            name=path.name,
+            file_path=str(path),
+            size_bytes=path.stat().st_size,
+            is_sample=True,
         )
         for path in sorted(get_settings().samples_dir.glob("*.pdf"))
         if path.name not in loaded

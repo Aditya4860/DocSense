@@ -19,6 +19,18 @@ class LLMError(Exception):
 
 
 @dataclass(frozen=True)
+class RequestOptions:
+    """Per-attempt timeout in seconds (between streamed chunks, once a stream starts) and the
+    SDK's retries after a timeout or 5xx/429. Kept short so a stalled provider fails fast."""
+
+    timeout: float = 30.0
+    max_retries: int = 1
+
+
+DEFAULT_OPTIONS = RequestOptions()
+
+
+@dataclass(frozen=True)
 class ChatMessage:
     role: Role
     content: str
@@ -71,13 +83,14 @@ def get_llm(model: str = "") -> LLMClient:
     if not model:
         raise LLMError("No LLM is configured. Set LLM_MODEL (and LLM_API_KEY) in .env.")
     api_key = settings.llm_api_key.get_secret_value()
+    options = RequestOptions(settings.llm_timeout, settings.llm_max_retries)
     if settings.llm_provider == "anthropic":
         from app.llm.anthropic import AnthropicClient
 
-        return AnthropicClient(api_key, model, settings.llm_effort)
+        return AnthropicClient(api_key, model, settings.llm_effort, options)
     from app.llm.openai_compat import OpenAICompatClient
 
-    return OpenAICompatClient(settings.llm_base_url, api_key, model, settings.llm_effort)
+    return OpenAICompatClient(settings.llm_base_url, api_key, model, settings.llm_effort, options)
 
 
 _pings: dict[str, tuple[float, bool]] = {}

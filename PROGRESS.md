@@ -15,7 +15,12 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   gemini-3.5-flash-lite answering and judging, the other four retrieval-only because the
   free-tier daily quota ran out; Evaluation page screenshots in docs/screenshots/eval-*.png; gate
   baseline 92.0% on 30 questions, passes at 92.0%, exits 1 at 4.0% with the reranker sort reversed)
-- [ ] Phase 5: Production polish
+- [ ] Phase 5: Production polish (all built and checked locally except the deployment itself:
+  429 after RATE_LIMIT verified live; demo mode blocks upload/delete (403) and hides them in the
+  UI; X-Request-ID echoed and JSON access lines logged; Lighthouse chat page mobile 94-97 perf /
+  100 a11y over three runs, desktop 100/100. Not done: deploy (needs the user's Hugging Face,
+  Qdrant Cloud and Vercel accounts and a GitHub repo); Docker images not built locally (no
+  Docker here), CI builds them once the repo is on GitHub)
 - [ ] Phase 6: README and showcase
 
 ## Environment notes
@@ -28,8 +33,16 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   but rbi.org.in / rbidocs.rbi.org.in block this machine. Swappable: replace backend/data/samples.
 
 ## Next up
-Phase 5 (production polish). Started: `app/observability.py` (request ids, JSON logs) and
-`app/rate_limit.py` (slowapi) are written but not wired in yet.
+Phase 5 deployment is waiting on the user (accounts above). Meanwhile Phase 6 (README) can go
+ahead; its demo GIF and the remaining LLM-judged runs need the Gemini quota (resets midnight
+Pacific) or a paid key.
+
+Phase 5 notes:
+- Reranker speed: dynamic int8 quantization tried and dropped (14% faster, reordered results).
+  RERANK_POOL=10 measured instead: 91.8% hit rate at 4.3 s p50 vs 94.9% at 7.5 s; stored as the
+  `hybrid_rerank_pool10` config. Default stays 20; deploy docs suggest 10 on 2 vCPUs.
+- The chat page reads `?c=` from server `searchParams` (not useSearchParams) so it prerenders;
+  that and lazy-loading the Markdown renderer took mobile Lighthouse from 81-91 to 94-97.
 
 Still owed from Phase 4, after the Gemini quota resets (midnight Pacific; 500 requests/day for
 gemini-3.5-flash-lite, 20/day for gemini-3-flash-preview): LLM-judged runs of `hybrid` and

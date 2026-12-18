@@ -13,9 +13,11 @@ import pymupdf
 from app.config import get_settings
 from app.db import get_engine
 from app.ingest.chunker import TokenSpan, get_tokenizer
-from app.ingest.embedder import get_embedder
+from app.ingest.embedder import load_embedder
 from app.llm.base import ChatMessage, Usage, get_llm
+from app.rate_limit import limiter
 from app.retrieval.bm25 import tokenize
+from app.retrieval.pipeline import query_vector
 from app.retrieval.reranker import get_reranker
 from app.vector_store import close_qdrant
 from eval.testset import EvalQuestion
@@ -40,9 +42,18 @@ EVAL_QUESTIONS = [
 
 
 def reset_caches() -> None:
-    """Drop cached settings, clients and models so the next call re-reads the environment."""
+    """Drop cached settings, clients, models and rate-limit counts: each test starts fresh."""
     close_qdrant()
-    for cached in (get_settings, get_engine, get_tokenizer, get_embedder, get_llm, get_reranker):
+    limiter.reset()
+    for cached in (
+        get_settings,
+        get_engine,
+        get_tokenizer,
+        load_embedder,
+        get_llm,
+        get_reranker,
+        query_vector,
+    ):
         cached.cache_clear()
 
 

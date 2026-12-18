@@ -3,8 +3,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.answer import generator
+from app.config import get_settings
 from app.llm.prompts import NOT_COVERED
 from app.retrieval import pipeline
 from tests.helpers import FakeLLM, FakeReranker, parse_sse
@@ -129,3 +131,27 @@ def test_delete_conversation_removes_it(ready_client: TestClient, llm: FakeLLM) 
 
     assert ready_client.delete(f"/conversations/{done['conversation_id']}").status_code == 204
     assert ready_client.get("/conversations").json() == []
+
+
+def test_questions_beyond_the_rate_limit_get_429(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RATE_LIMIT", "2/minute")
+    get_settings.cache_clear()
+    for _ in range(2):
+        assert client.post("/chat", json={"question": QUESTION}).status_code == 200
+
+    response = client.post("/chat", json={"question": QUESTION})
+
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "60"
+    assert response.json()["detail"].startswith("Too many questions")
+    assert client.get("/conversations").status_code == 200, "only asking is limited"
+
+
+def test_an_unreadable_rate_limit_is_rejected_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RATE_LIMIT", "20 a minute")
+    get_settings.cache_clear()
+
+    with pytest.raises(ValidationError, match="rate_limit"):
+        get_settings()

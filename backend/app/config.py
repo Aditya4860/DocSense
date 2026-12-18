@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from limits import parse
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +29,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     judge_model: str = ""
     llm_effort: Literal["", "low", "medium", "high", "xhigh", "max"] = ""
+    llm_timeout: float = Field(default=30.0, gt=0)
+    llm_max_retries: int = Field(default=1, ge=0)
     llm_price_input_per_mtok: float = 0.0
     llm_price_output_per_mtok: float = 0.0
     cost_currency: str = "USD"
@@ -43,6 +46,7 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=512, gt=0)
     chunk_overlap: int = Field(default=64, ge=0)
     top_k: int = Field(default=5, gt=0)
+    rerank_pool: int = Field(default=20, gt=0)
     rerank_min_score: float = 0.2
 
     eval_request_interval: float = Field(default=0.0, ge=0)
@@ -56,12 +60,22 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     demo_mode: bool = False
     rate_limit: str = "20/minute"
+    load_samples_on_startup: bool = False
+    warm_models: bool = True
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_format: Literal["json", "text"] = "json"
 
     @field_validator("storage_dir", "samples_dir")
     @classmethod
     def _anchor_relative_paths(cls, path: Path) -> Path:
         """Relative paths are taken from the backend folder, whatever the working dir."""
         return path if path.is_absolute() else BACKEND_DIR / path
+
+    @field_validator("rate_limit")
+    @classmethod
+    def _parseable_rate_limit(cls, value: str) -> str:
+        parse(value)  # raises ValueError for strings such as "20 a minute"
+        return value
 
     @property
     def database_url(self) -> str:

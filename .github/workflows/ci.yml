@@ -63,3 +63,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm tsc --noEmit
       - run: pnpm build
+
+  docker:
+    # The images are not pushed: building them checks the Dockerfiles and the compose setup.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

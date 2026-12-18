@@ -1,15 +1,17 @@
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 from sqlmodel import Session
 
-from app.config import RetrievalMode
+from app.config import RetrievalMode, get_settings
 from app.db import get_engine, init_db
+from app.ingest import embedder
 from app.ingest.indexer import ingest_document
 from app.models import Document
 from app.retrieval import pipeline
-from app.retrieval.pipeline import default_space, retrieve, search
-from tests.helpers import FakeReranker, build_fixture_pdf
+from app.retrieval.pipeline import default_space, query_vector, retrieve, search, warm_up
+from tests.helpers import FakeReranker, HashEmbedder, build_fixture_pdf
 
 pytestmark = pytest.mark.usefixtures("fake_models")
 QUERY = "minimum password length requirement"
@@ -64,3 +66,70 @@ def test_document_filter_limits_results(indexed: list[str]) -> None:
 
 def test_empty_index_returns_nothing() -> None:
     assert retrieve(default_space(), QUERY, "hybrid_rerank", 5) == []
+
+
+@pytest.mark.usefixtures("indexed")
+def test_the_rerank_pool_caps_the_shortlist() -> None:
+    assert len(search(default_space(), QUERY, "hybrid_rerank", 1, rerank_pool=2)) == 2
+
+
+class CountingEmbedder(HashEmbedder):
+    def __init__(self) -> None:
+        super().__init__()
+        self.queries: list[str] = []
+
+    def embed_query(self, text: str) -> list[float]:
+        self.queries.append(text)
+        return super().embed_query(text)
+
+
+class CountingReranker(FakeReranker):
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls = 0
+
+    def score(self, query: str, texts: Sequence[str]) -> list[float]:
+        self.calls += 1
+        return super().score(query, texts)
+
+
+@pytest.fixture
+def counting(monkeypatch: pytest.MonkeyPatch) -> tuple[CountingEmbedder, CountingReranker]:
+    models = CountingEmbedder(), CountingReranker()
+    monkeypatch.setattr(pipeline, "get_embedder", lambda model_name="": models[0])
+    monkeypatch.setattr(pipeline, "get_reranker", lambda model_name="": models[1])
+    return models
+
+
+def test_a_repeated_question_is_embedded_once(
+    counting: tuple[CountingEmbedder, CountingReranker],
+) -> None:
+    first = query_vector("model", QUERY)
+    second = query_vector("model", QUERY)
+
+    assert first == second
+    assert counting[0].queries == [QUERY]
+
+
+@pytest.mark.parametrize(("mode", "reranks"), [("hybrid_rerank", 1), ("hybrid", 0)])
+def test_warm_up_loads_the_models_the_mode_needs(
+    counting: tuple[CountingEmbedder, CountingReranker],
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    reranks: int,
+) -> None:
+    monkeypatch.setenv("RETRIEVAL_MODE", mode)
+    get_settings.cache_clear()
+
+    warm_up()
+
+    assert len(counting[0].queries) == 1
+    assert counting[1].calls == reranks
+
+
+def test_the_default_embedder_and_its_name_share_one_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(embedder, "SentenceTransformerEmbedder", lambda name: object())
+
+    assert embedder.get_embedder() is embedder.get_embedder(get_settings().embedding_model)
