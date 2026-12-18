@@ -93,6 +93,18 @@ async def test_openai_compat_streams_text_and_reported_usage(
     assert sent["reasoning_effort"] is openai.omit
 
 
+async def test_openai_compat_counts_running_usage_totals_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = OpenAICompatClient("http://llm.test/v1", "key", "gemini-x")
+    chunks = [openai_chunk("A", (8, 1)), openai_chunk(" B", (8, 6)), openai_chunk(usage=(8, 6))]
+    stub_openai(monkeypatch, client, chunks)
+    usage = Usage()
+
+    assert await complete(client, MESSAGES, usage) == "A B"
+    assert (usage.input_tokens, usage.output_tokens) == (8, 6)
+
+
 async def test_openai_compat_sends_reasoning_effort_when_set(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

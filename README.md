@@ -26,3 +26,7 @@ cd frontend && pnpm install && pnpm dev                         # UI on :3000
   pages, bge-small embeddings into Qdrant, a BM25 index (Lucene IDF) on disk, and
   `POST/GET/DELETE /documents` with background ingestion. Six NIST sample PDFs load with
   `uv run python -m app.ingest.load_samples`.
+- Phase 2 (retrieval and answers): done. Dense + BM25 search fused with RRF, bge-reranker-base
+  reranking, follow-up rewriting, a refusal guardrail and prompt-injection sanitizing, citation
+  checking, OpenAI-compatible (Groq, Gemini, OpenAI, Ollama) and Anthropic adapters, streaming
+  `POST /chat` (SSE), conversation history and answer feedback.

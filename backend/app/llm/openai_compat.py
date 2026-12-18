@@ -48,20 +48,21 @@ class OpenAICompatClient:
                 stream_options={"include_usage": True},
             )
             produced: list[str] = []
-            reported = False
+            reported: tuple[int, int] | None = None
             async for chunk in response:
                 if chunk.usage:
-                    usage.record(chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
-                    reported = True
+                    # Some providers (Gemini) send running totals on every chunk: keep the last.
+                    reported = (chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
                 text = chunk.choices[0].delta.content if chunk.choices else None
                 if text:
                     produced.append(text)
                     yield text
         except openai.APIError as exc:
             raise LLMError(f"The language model request failed: {exc.message}") from exc
-        if not reported:
+        if reported is None:
             prompt = " ".join(message.content for message in messages)
-            usage.record(estimate_tokens(prompt), estimate_tokens("".join(produced)))
+            reported = (estimate_tokens(prompt), estimate_tokens("".join(produced)))
+        usage.record(*reported)
 
     async def ping(self) -> bool:
         try:
