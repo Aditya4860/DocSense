@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { ThemeToggle } from "@/components/theme-toggle";
+import { cn } from "@/lib/utils";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Chat" },
+  { href: "/documents", label: "Documents" },
+  { href: "/eval", label: "Evaluation" },
+] as const;
+
+const GITHUB_URL = process.env.NEXT_PUBLIC_GITHUB_URL;
+
+function isActive(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+export function SiteHeader() {
+  const pathname = usePathname();
+
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-6 border-b px-4 lg:px-6">
+      <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+        <span aria-hidden className="text-primary">
+          ◆
+        </span>
+        DocSense
+      </Link>
+      <nav aria-label="Main" className="flex items-center gap-1">
+        {NAV_ITEMS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
+              "focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
+              isActive(pathname, item.href) && "bg-accent text-foreground",
+            )}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="ml-auto flex items-center gap-1">
+        <ThemeToggle />
+        {GITHUB_URL ? (
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground"
+          >
+            GitHub
+          </a>
+        ) : null}
+      </div>
+    </header>
+  );
+}
