@@ -1,11 +1,13 @@
 """Liveness endpoint reporting the state of dependencies."""
 
+import asyncio
 from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.config import get_settings
+from app.llm.base import llm_state
 from app.vector_store import qdrant_reachable
 
 router = APIRouter(tags=["health"])
@@ -21,11 +23,11 @@ class HealthResponse(BaseModel):
 
 
 @router.get("/health")
-def health() -> HealthResponse:
-    settings = get_settings()
+async def health() -> HealthResponse:
+    qdrant_ok = await asyncio.to_thread(qdrant_reachable)
     return HealthResponse(
         status="ok",
-        qdrant="ok" if qdrant_reachable() else "unreachable",
-        llm="ok" if settings.llm_configured else "not_configured",
-        demo_mode=settings.demo_mode,
+        qdrant="ok" if qdrant_ok else "unreachable",
+        llm=await llm_state(),
+        demo_mode=get_settings().demo_mode,
     )

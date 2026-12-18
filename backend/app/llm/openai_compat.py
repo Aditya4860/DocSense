@@ -1,0 +1,65 @@
+"""Adapter for any OpenAI-compatible chat API: Groq, Gemini, OpenAI, Ollama, OpenRouter."""
+
+from collections.abc import AsyncIterator, Sequence
+
+import openai
+from openai import AsyncOpenAI
+from openai.types.chat import ChatCompletionMessageParam
+
+from app.llm.base import ChatMessage, LLMError, Usage, estimate_tokens
+
+MAX_OUTPUT_TOKENS = 2048
+
+
+def to_openai(message: ChatMessage) -> ChatCompletionMessageParam:
+    if message.role == "system":
+        return {"role": "system", "content": message.content}
+    if message.role == "assistant":
+        return {"role": "assistant", "content": message.content}
+    return {"role": "user", "content": message.content}
+
+
+class OpenAICompatClient:
+    def __init__(self, base_url: str, api_key: str, model: str) -> None:
+        # Local servers such as Ollama accept any key, but the SDK requires one.
+        self._client = AsyncOpenAI(
+            base_url=base_url, api_key=api_key or "unused", timeout=60.0, max_retries=2
+        )
+        self._model = model
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    async def stream(self, messages: Sequence[ChatMessage], usage: Usage) -> AsyncIterator[str]:
+        try:
+            response = await self._client.chat.completions.create(
+                model=self._model,
+                messages=[to_openai(message) for message in messages],
+                temperature=0,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                stream=True,
+                stream_options={"include_usage": True},
+            )
+            produced: list[str] = []
+            reported = False
+            async for chunk in response:
+                if chunk.usage:
+                    usage.record(chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
+                    reported = True
+                text = chunk.choices[0].delta.content if chunk.choices else None
+                if text:
+                    produced.append(text)
+                    yield text
+        except openai.APIError as exc:
+            raise LLMError(f"The language model request failed: {exc.message}") from exc
+        if not reported:
+            prompt = " ".join(message.content for message in messages)
+            usage.record(estimate_tokens(prompt), estimate_tokens("".join(produced)))
+
+    async def ping(self) -> bool:
+        try:
+            await self._client.with_options(timeout=5.0, max_retries=0).models.list()
+        except openai.APIError:
+            return False
+        return True

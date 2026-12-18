@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.ingest import indexer
 from app.main import create_app
+from app.retrieval import pipeline
 from tests.helpers import HashEmbedder, PieceTokenizer, build_fixture_pdf, reset_caches
 
 
@@ -37,4 +38,5 @@ def fixture_pdf(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def fake_models(monkeypatch: pytest.MonkeyPatch) -> None:
     """Replace the embedding model and its tokenizer with fast, offline fakes."""
     monkeypatch.setattr(indexer, "get_embedder", lambda model_name="": HashEmbedder())
+    monkeypatch.setattr(pipeline, "get_embedder", lambda model_name="": HashEmbedder())
     monkeypatch.setattr(indexer, "get_tokenizer", lambda model_name="": PieceTokenizer())

@@ -31,7 +31,7 @@ class SentenceTransformerEmbedder:
 
         self._model = SentenceTransformer(model_name, device="cpu")
         self._instruction = query_instruction(model_name)
-        self._dimension = int(self._model.get_sentence_embedding_dimension() or 0)
+        self._dimension = int(self._model.get_embedding_dimension() or 0)
 
     @property
     def dimension(self) -> int:

@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
     judge_model: str = ""
+    llm_effort: Literal["", "low", "medium", "high", "xhigh", "max"] = ""
     llm_price_input_per_mtok: float = 0.0
     llm_price_output_per_mtok: float = 0.0
     cost_currency: str = "USD"

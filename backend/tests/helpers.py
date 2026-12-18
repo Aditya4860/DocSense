@@ -1,10 +1,12 @@
 """Test helpers shared across modules: cache reset, fake models and a fixture PDF builder."""
 
+import json
 import math
 import re
 import zlib
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
+from typing import Any
 
 import pymupdf
 
@@ -12,7 +14,9 @@ from app.config import get_settings
 from app.db import get_engine
 from app.ingest.chunker import TokenSpan, get_tokenizer
 from app.ingest.embedder import get_embedder
+from app.llm.base import ChatMessage, Usage, get_llm
 from app.retrieval.bm25 import tokenize
+from app.retrieval.reranker import get_reranker
 from app.vector_store import close_qdrant
 
 SCANNED_SENTENCE = "The quarterly audit found seven open findings."
@@ -26,7 +30,7 @@ TABLE_ROWS = [
 def reset_caches() -> None:
     """Drop cached settings, clients and models so the next call re-reads the environment."""
     close_qdrant()
-    for cached in (get_settings, get_engine, get_tokenizer, get_embedder):
+    for cached in (get_settings, get_engine, get_tokenizer, get_embedder, get_llm, get_reranker):
         cached.cache_clear()
 
 
@@ -99,3 +103,44 @@ def build_fixture_pdf(path: Path) -> Path:
     _add_scanned_page(pdf)
     pdf.save(path)
     return path
+
+
+class FakeLLM:
+    """Streams a canned answer word by word and records every prompt it receives."""
+
+    model = "fake-llm"
+
+    def __init__(self, answer: str = "Passwords need at least 8 characters [1].") -> None:
+        self.answer = answer
+        self.calls: list[list[ChatMessage]] = []
+
+    async def stream(self, messages: Sequence[ChatMessage], usage: Usage) -> AsyncIterator[str]:
+        self.calls.append(list(messages))
+        for i, word in enumerate(self.answer.split(" ")):
+            yield f" {word}" if i else word
+        usage.record(120, 30)
+
+    async def ping(self) -> bool:
+        return True
+
+
+class FakeReranker:
+    """Scores by the share of query terms found in the text, or a fixed score."""
+
+    def __init__(self, fixed: float | None = None) -> None:
+        self.fixed = fixed
+
+    def score(self, query: str, texts: Sequence[str]) -> list[float]:
+        terms = set(tokenize(query))
+        return [
+            self.fixed if self.fixed is not None else len(terms & set(tokenize(t))) / len(terms)
+            for t in texts
+        ]
+
+
+def parse_sse(body: str) -> list[tuple[str, dict[str, Any]]]:
+    events = []
+    for block in body.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
