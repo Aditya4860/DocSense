@@ -9,13 +9,13 @@ import { StepIndicator } from "@/components/chat/step-indicator";
 import type { UiMessage } from "@/components/chat/use-chat";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCost, formatSeconds, formatTokens, plural } from "@/lib/format";
+import { formatCost, formatDuration, formatTokens, plural } from "@/lib/format";
 import type { Rating } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function metaLine(message: UiMessage): string {
   const parts = [plural(message.sources.length, "source")];
-  if (message.latencyMs !== null) parts.push(formatSeconds(message.latencyMs));
+  if (message.latencyMs !== null) parts.push(formatDuration(message.latencyMs));
   if (message.tokens) parts.push(formatTokens(message.tokens));
   if (message.cost) parts.push(formatCost(message.cost, message.currency));
   return parts.join(" · ");

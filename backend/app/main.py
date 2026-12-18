@@ -6,15 +6,17 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import chat, documents, health
+from app.api import chat, documents, eval, health
 from app.config import get_settings
 from app.db import init_db
 from app.vector_store import close_qdrant
+from eval.run import fail_interrupted_runs
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     init_db()
+    fail_interrupted_runs()
     yield
     close_qdrant()
 
@@ -31,6 +33,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(documents.router)
     app.include_router(chat.router)
+    app.include_router(eval.router)
     return app
 
 

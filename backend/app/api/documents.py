@@ -1,18 +1,17 @@
 """Upload, list, serve and delete PDFs. Ingestion runs as a background task."""
 
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
 from app.config import get_settings
 from app.db import get_session
 from app.ingest.indexer import ingest_document, remove_document
-from app.models import Document, DocumentStatus
+from app.models import Document, DocumentStatus, UtcDatetime
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -29,13 +28,7 @@ class DocumentOut(BaseModel):
     chunk_count: int
     size_bytes: int
     is_sample: bool
-    created_at: datetime
-
-    @field_validator("created_at")
-    @classmethod
-    def _assume_utc(cls, value: datetime) -> datetime:
-        """SQLite drops the timezone; every stored timestamp is UTC."""
-        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    created_at: UtcDatetime
 
 
 async def read_pdf(upload: UploadFile, max_bytes: int) -> bytes:

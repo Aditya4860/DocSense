@@ -18,12 +18,24 @@ from app.llm.base import ChatMessage, Usage, get_llm
 from app.retrieval.bm25 import tokenize
 from app.retrieval.reranker import get_reranker
 from app.vector_store import close_qdrant
+from eval.testset import EvalQuestion
 
 SCANNED_SENTENCE = "The quarterly audit found seven open findings."
 TABLE_ROWS = [
     ["Requirement", "Value"],
     ["Minimum length", "8 characters"],
     ["Maximum length", "64 characters"],
+]
+
+EVAL_QUESTIONS = [
+    EvalQuestion(
+        id="q1",
+        question="minimum password length requirement",
+        answer="At least 8 characters.",
+        document="guide.pdf",
+        page=2,
+    ),
+    EvalQuestion(id="u1", question="best pizza toppings in naples", answerable=False),
 ]
 
 

@@ -3,18 +3,17 @@
 import json
 import logging
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
 
 from app.answer.generator import answer_events
 from app.db import get_engine, get_session
 from app.llm.base import ChatMessage, LLMError
-from app.models import Conversation, Message, utcnow
+from app.models import Conversation, Message, UtcDatetime, utcnow
 
 router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -32,12 +31,7 @@ class ChatRequest(BaseModel):
 class ConversationSummary(BaseModel):
     id: str
     title: str
-    updated_at: datetime
-
-    @field_validator("updated_at")
-    @classmethod
-    def _assume_utc(cls, value: datetime) -> datetime:
-        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    updated_at: UtcDatetime
 
 
 class MessageOut(BaseModel):

@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     top_k: int = Field(default=5, gt=0)
     rerank_min_score: float = 0.2
 
+    eval_request_interval: float = Field(default=0.0, ge=0)
+    eval_concurrency: int = Field(default=1, ge=1)
+
     tesseract_cmd: str = "tesseract"
 
     storage_dir: Path = BACKEND_DIR / "storage"

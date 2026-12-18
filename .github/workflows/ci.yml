@@ -24,6 +24,26 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest
 
+  eval-gate:
+    # Retrieval-only metrics on a fixed 30-question subset: no LLM calls, no cost.
+    # Fails if hit rate drops more than the tolerance below backend/eval/baseline.json.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-${{ hashFiles('backend/eval/configs/*.yaml') }}
+      - name: Retrieval quality gate
+        run: uv run python -m eval.gate
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

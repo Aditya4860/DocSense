@@ -2,8 +2,12 @@ import type {
   Conversation,
   ConversationSummary,
   DocumentInfo,
+  EvalConfigInfo,
+  EvalRunDetail,
+  EvalRunSummary,
   Health,
   Rating,
+  StartEvalRun,
 } from "@/lib/types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -90,4 +94,8 @@ export const api = {
     request<void>(`/conversations/${id}`, { method: "DELETE" }),
   feedback: (messageId: string, rating: Rating | null) =>
     postJson<void>("/feedback", { message_id: messageId, rating }),
+  evalConfigs: () => request<EvalConfigInfo[]>("/eval/configs"),
+  evalRuns: () => request<EvalRunSummary[]>("/eval/runs"),
+  evalRun: (id: string) => request<EvalRunDetail>(`/eval/runs/${id}`),
+  startEvalRun: (body: StartEvalRun) => postJson<EvalRunSummary>("/eval/runs", body),
 };

@@ -1,0 +1,6 @@
+{
+  "config": "hybrid_rerank",
+  "questions": 30,
+  "hit_rate": 0.92,
+  "tolerance": 0.03
+}

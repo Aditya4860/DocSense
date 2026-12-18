@@ -24,7 +24,9 @@ class CrossEncoderReranker:
     def score(self, query: str, texts: Sequence[str]) -> list[float]:
         if not texts:
             return []
-        scores = self._model.predict([(query, text) for text in texts], batch_size=16)
+        scores = self._model.predict(
+            [(query, text) for text in texts], batch_size=16, show_progress_bar=False
+        )
         return [float(score) for score in scores]
 
 

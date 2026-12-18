@@ -1,0 +1,8 @@
+label: Hybrid
+description: Vector + BM25 fused with Reciprocal Rank Fusion
+chunk_size: 512
+chunk_overlap: 64
+retrieval_mode: hybrid
+top_k: 5
+embedding_model: BAAI/bge-small-en-v1.5
+llm: ""  # "" = LLM_MODEL from .env; null = retrieval metrics only

@@ -11,7 +11,10 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
 - [x] Phase 3: Frontend (lint, tsc, build pass; Edge walkthrough: upload went Processing to Ready,
   answer streamed with steps, citation opened SP 800-63B p.25 with 11 highlighted spans, dark mode,
   390px mobile with no horizontal overflow; 14 screenshots in docs/screenshots/)
-- [ ] Phase 4: Evaluation
+- [x] Phase 4: Evaluation (all five configs ran end to end over 119 questions: `vector` with
+  gemini-3.5-flash-lite answering and judging, the other four retrieval-only because the
+  free-tier daily quota ran out; Evaluation page screenshots in docs/screenshots/eval-*.png; gate
+  baseline 92.0% on 30 questions, passes at 92.0%, exits 1 at 4.0% with the reranker sort reversed)
 - [ ] Phase 5: Production polish
 - [ ] Phase 6: README and showcase
 
@@ -25,8 +28,21 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   but rbi.org.in / rbidocs.rbi.org.in block this machine. Swappable: replace backend/data/samples.
 
 ## Next up
-Phase 4: evaluation (testset, metrics, eval runner and configs, /eval API, Evaluation page;
-the nav link to /eval 404s until then).
+Phase 5 (production polish). Started: `app/observability.py` (request ids, JSON logs) and
+`app/rate_limit.py` (slowapi) are written but not wired in yet.
+
+Still owed from Phase 4, after the Gemini quota resets (midnight Pacific; 500 requests/day for
+gemini-3.5-flash-lite, 20/day for gemini-3-flash-preview): LLM-judged runs of `hybrid` and
+`hybrid_rerank` (~200 calls each), then refresh the README results table and the eval
+screenshots. With the API running: `POST /eval/runs {"config": "hybrid"}`; or stop the API and
+`uv run python -m eval.run --config hybrid` (EVAL_REQUEST_INTERVAL=4, EVAL_CONCURRENCY=3 in .env).
+
+Phase 4 caveats worth keeping in mind:
+- Only retrieval misses were audited for label errors (two dropped: answers on several pages);
+  hits were not re-checked, so hit rate may be slightly optimistic.
+- The judge is the answering model (flash-lite); faithfulness was 100% on `vector`, likely lenient.
+- A partial `hybrid` LLM run (72 of 119 before the quota ran out, since deleted) scored hit rate
+  0.819 and correctness 0.889 on those questions.
 
 Screenshot walkthrough scripts (playwright-core driving the system Edge) lived in the session
 scratchpad; re-create them if screenshots need refreshing.

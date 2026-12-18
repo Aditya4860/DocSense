@@ -84,3 +84,83 @@ export interface Conversation extends ConversationSummary {
 }
 
 export type Rating = "up" | "down";
+
+export interface EvalConfigInfo {
+  name: string;
+  label: string;
+  description: string;
+  retrieval_mode: string;
+  chunk_size: number;
+  top_k: number;
+}
+
+export type EvalRunStatus = "running" | "done" | "failed";
+
+export type EvalMetricKey =
+  | "hit_rate"
+  | "mrr"
+  | "refusal_accuracy"
+  | "faithfulness"
+  | "correctness"
+  | "latency_p50_ms"
+  | "latency_p95_ms"
+  | "cost_per_question";
+
+export type EvalMetrics = Partial<Record<EvalMetricKey, number | null>>;
+
+export interface EvalRunConfig {
+  label?: string;
+  retrieval_mode: string;
+  chunk_size: number;
+  top_k: number;
+  llm: string | null;
+  judge: string | null;
+}
+
+export interface EvalRunSummary {
+  id: string;
+  config_name: string;
+  config: EvalRunConfig;
+  status: EvalRunStatus;
+  error: string | null;
+  question_count: number;
+  completed_count: number;
+  metrics: EvalMetrics;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface RetrievedPage {
+  document: string;
+  page: number;
+  score: number;
+}
+
+export interface EvalQuestionResult {
+  question_id: string;
+  question: string;
+  answerable: boolean;
+  expected_document: string | null;
+  expected_page: number | null;
+  retrieved: RetrievedPage[];
+  hit: boolean | null;
+  reciprocal_rank: number | null;
+  refused: boolean | null;
+  answer: string | null;
+  correctness: number | null;
+  faithfulness: number | null;
+  judge_note: string | null;
+  latency_ms: number;
+  cost: number | null;
+  passed: boolean | null;
+}
+
+export interface EvalRunDetail extends EvalRunSummary {
+  results: EvalQuestionResult[];
+}
+
+export interface StartEvalRun {
+  config: string;
+  retrieval_only: boolean;
+  limit?: number;
+}

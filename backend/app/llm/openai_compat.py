@@ -11,6 +11,16 @@ from app.llm.base import ChatMessage, Effort, LLMError, Usage, estimate_tokens
 
 # Reasoning models (Gemini 3+, OpenAI o-series) count thinking tokens against this cap.
 MAX_OUTPUT_TOKENS = 8192
+ERROR_CHARS = 500
+
+
+def error_detail(exc: openai.APIError) -> str:
+    """The provider's own message (Gemini wraps it in a list), on one line."""
+    body = exc.body[0] if isinstance(exc.body, list) and exc.body else exc.body
+    error = body.get("error", body) if isinstance(body, dict) else None
+    message = error.get("message") if isinstance(error, dict) else None
+    text = message if isinstance(message, str) else exc.message
+    return " ".join(text.split())[:ERROR_CHARS]
 
 
 def to_openai(message: ChatMessage) -> ChatCompletionMessageParam:
@@ -58,7 +68,7 @@ class OpenAICompatClient:
                     produced.append(text)
                     yield text
         except openai.APIError as exc:
-            raise LLMError(f"The language model request failed: {exc.message}") from exc
+            raise LLMError(f"The language model request failed: {error_detail(exc)}") from exc
         if reported is None:
             prompt = " ".join(message.content for message in messages)
             reported = (estimate_tokens(prompt), estimate_tokens("".join(produced)))

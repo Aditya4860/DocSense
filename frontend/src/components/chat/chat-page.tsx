@@ -14,7 +14,7 @@ import { SourcesPane } from "@/components/sources/sources-pane";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatCost, formatSeconds, plural } from "@/lib/format";
+import { formatCost, formatDuration, plural } from "@/lib/format";
 import { useDocuments } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ function statusLine(scope: Scope, readyCount: number, last: UiMessage | undefine
       ? `Searching all ${plural(readyCount, "document")}`
       : `Searching ${scope.length} of ${plural(readyCount, "document")}`;
   const parts = [searching];
-  if (last?.latencyMs) parts.push(`~${formatSeconds(last.latencyMs)}`);
+  if (last?.latencyMs) parts.push(`~${formatDuration(last.latencyMs)}`);
   if (last?.cost) parts.push(formatCost(last.cost, last.currency));
   return parts.join(" · ");
 }

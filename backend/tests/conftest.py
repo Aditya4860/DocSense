@@ -6,10 +6,19 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import get_settings
 from app.ingest import indexer
 from app.main import create_app
 from app.retrieval import pipeline
-from tests.helpers import HashEmbedder, PieceTokenizer, build_fixture_pdf, reset_caches
+from eval import index, run
+from tests.helpers import (
+    EVAL_QUESTIONS,
+    FakeReranker,
+    HashEmbedder,
+    PieceTokenizer,
+    build_fixture_pdf,
+    reset_caches,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -40,3 +49,18 @@ def fake_models(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(indexer, "get_embedder", lambda model_name="": HashEmbedder())
     monkeypatch.setattr(pipeline, "get_embedder", lambda model_name="": HashEmbedder())
     monkeypatch.setattr(indexer, "get_tokenizer", lambda model_name="": PieceTokenizer())
+
+
+@pytest.fixture
+def samples(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The fixture PDF as the only sample, offline fake models, and two eval questions."""
+    samples_dir = tmp_path / "samples"
+    samples_dir.mkdir()
+    build_fixture_pdf(samples_dir / "guide.pdf")
+    monkeypatch.setenv("SAMPLES_DIR", str(samples_dir))
+    get_settings.cache_clear()
+    monkeypatch.setattr(index, "get_embedder", lambda model_name="": HashEmbedder())
+    monkeypatch.setattr(index, "get_tokenizer", lambda model_name="": PieceTokenizer())
+    monkeypatch.setattr(pipeline, "get_embedder", lambda model_name="": HashEmbedder())
+    monkeypatch.setattr(pipeline, "get_reranker", FakeReranker)
+    monkeypatch.setattr(run, "load_testset", lambda: list(EVAL_QUESTIONS))

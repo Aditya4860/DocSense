@@ -2,9 +2,10 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any
 from uuid import uuid4
 
+from pydantic import AfterValidator
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
@@ -15,6 +16,14 @@ def new_id() -> str:
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def as_utc(value: datetime) -> datetime:
+    """SQLite drops the timezone; every stored timestamp is UTC."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+UtcDatetime = Annotated[datetime, AfterValidator(as_utc)]
 
 
 class DocumentStatus(StrEnum):
@@ -68,3 +77,48 @@ class Message(SQLModel, table=True):
     cost: float | None = None
     feedback: int | None = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class EvalRunStatus(StrEnum):
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class EvalRun(SQLModel, table=True):
+    """One evaluation of a config over the test set. `metrics` holds the summary once done."""
+
+    id: str = Field(default_factory=new_id, primary_key=True)
+    config_name: str
+    config: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    status: EvalRunStatus = EvalRunStatus.RUNNING
+    error: str | None = None
+    question_count: int = 0
+    completed_count: int = 0
+    metrics: dict[str, float | None] = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=utcnow)
+    finished_at: datetime | None = None
+
+
+class EvalResult(SQLModel, table=True):
+    """How one test question fared in a run. Fields an evaluation did not measure stay None."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    run_id: str = Field(foreign_key="evalrun.id", index=True)
+    question_id: str
+    question: str
+    answerable: bool
+    expected_document: str | None = None
+    expected_page: int | None = None
+    retrieved: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))
+    hit: bool | None = None
+    reciprocal_rank: float | None = None
+    refused: bool | None = None
+    answer: str | None = None
+    correctness: float | None = None
+    faithfulness: float | None = None
+    judge_note: str | None = None
+    latency_ms: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cost: float | None = None

@@ -49,9 +49,12 @@ def ensure_collection(client: QdrantClient, name: str, dimension: int) -> None:
 
 
 def upsert_vectors(
-    chunks: Sequence[TextChunk], vectors: Sequence[list[float]], document_name: str
+    collection: str,
+    chunks: Sequence[TextChunk],
+    vectors: Sequence[list[float]],
+    document_name: str,
 ) -> None:
-    client, collection = get_qdrant(), get_settings().qdrant_collection
+    client = get_qdrant()
     ensure_collection(client, collection, len(vectors[0]))
     points = [
         PointStruct(
@@ -87,7 +90,7 @@ def rebuild_bm25(session: Session) -> None:
 
 def index_chunks(session: Session, document: Document, chunks: list[TextChunk]) -> None:
     vectors = get_embedder().embed_documents([chunk.text for chunk in chunks])
-    upsert_vectors(chunks, vectors, document.name)
+    upsert_vectors(get_settings().qdrant_collection, chunks, vectors, document.name)
     session.add_all(
         Chunk(
             id=chunk_point_id(chunk.document_id, chunk.chunk_index),

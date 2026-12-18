@@ -67,6 +67,11 @@ def prompt_sources(candidates: Sequence[Candidate]) -> list[PromptSource]:
     ]
 
 
+def clean_answer(text: str, source_count: int) -> str:
+    """Drop citations of sources the model was not given, and surrounding whitespace."""
+    return strip_invalid_citations(text, set(range(1, source_count + 1))).strip()
+
+
 def is_not_covered(answer: str) -> bool:
     return answer.strip().rstrip(".").lower() == NOT_COVERED.rstrip(".").lower()
 
@@ -101,7 +106,7 @@ async def answer_events(
         async for text in llm.stream(answer_messages(query, prompt_sources(candidates)), usage):
             parts.append(text)
             yield "token", {"text": text}
-        answer = strip_invalid_citations("".join(parts), {s.n for s in sources}).strip()
+        answer = clean_answer("".join(parts), len(sources))
 
     not_covered = is_not_covered(answer)
     yield (

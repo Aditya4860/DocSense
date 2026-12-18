@@ -1,0 +1,8 @@
+label: Hybrid + rerank
+description: Hybrid search, top 20 reranked by a cross-encoder (the app's default)
+chunk_size: 512
+chunk_overlap: 64
+retrieval_mode: hybrid_rerank
+top_k: 5
+embedding_model: BAAI/bge-small-en-v1.5
+llm: ""  # "" = LLM_MODEL from .env; null = retrieval metrics only

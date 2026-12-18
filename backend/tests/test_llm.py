@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
+import httpx2 as httpx
 import openai
 import pytest
 
@@ -103,6 +104,28 @@ async def test_openai_compat_counts_running_usage_totals_once(
 
     assert await complete(client, MESSAGES, usage) == "A B"
     assert (usage.input_tokens, usage.output_tokens) == (8, 6)
+
+
+async def test_openai_compat_reports_the_providers_error_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = OpenAICompatClient("http://llm.test/v1", "key", "gemini-x")
+    request = httpx.Request("POST", "http://llm.test/v1/chat/completions")
+    body = [{"error": {"code": 429, "message": "Quota exceeded.\n* limit: 20 per day"}}]
+    quota = openai.RateLimitError(
+        "Error code: 429", response=httpx.Response(429, request=request), body=body
+    )
+
+    async def create(**kwargs: object) -> None:
+        raise quota
+
+    completions = SimpleNamespace(create=create)
+    monkeypatch.setattr(
+        client, "_client", SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    )
+
+    with pytest.raises(LLMError, match=r"failed: Quota exceeded\. \* limit: 20 per day$"):
+        await complete(client, MESSAGES, Usage())
 
 
 async def test_openai_compat_sends_reasoning_effort_when_set(

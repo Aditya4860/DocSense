@@ -4,8 +4,9 @@ export function formatTokens(count: number): string {
   return `${integer.format(count)} tokens`;
 }
 
-export function formatSeconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)}s`;
+/** "33 ms" under a second, else "4.2 s". */
+export function formatDuration(ms: number): string {
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
 export function formatCost(amount: number, currency: string): string {
@@ -55,4 +56,22 @@ const STOPWORDS = new Set(
 export function queryTerms(query: string): string[] {
   const words = query.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [];
   return [...new Set(words.filter((word) => word.length > 2 && !STOPWORDS.has(word)))];
+}
+
+export function formatPercent(fraction: number): string {
+  return `${(fraction * 100).toFixed(1)}%`;
+}
+
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** "nist_sp800_63b_4_authentication.pdf" -> "nist sp800 63b 4 authentication" */
+export function documentTitle(fileName: string): string {
+  return fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
 }
