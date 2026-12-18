@@ -7,9 +7,7 @@ import anthropic
 from anthropic.types import Message, MessageParam, OutputConfigParam
 from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaOutputConfigParam
 
-from app.llm.base import ChatMessage, LLMError, Usage
-
-Effort = Literal["low", "medium", "high", "xhigh", "max"]
+from app.llm.base import ChatMessage, Effort, LLMError, Usage
 
 # Thinking tokens count against this cap, so leave generous room; billing follows actual use.
 MAX_OUTPUT_TOKENS = 16_000

@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
+import openai
 import pytest
 
 from app.config import get_settings
@@ -89,6 +90,18 @@ async def test_openai_compat_streams_text_and_reported_usage(
         {"role": "system", "content": "Be brief."},
         {"role": "user", "content": "Hi?"},
     ]
+    assert sent["reasoning_effort"] is openai.omit
+
+
+async def test_openai_compat_sends_reasoning_effort_when_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = OpenAICompatClient("http://llm.test/v1", "key", "gemini-x", "low")
+    sent = stub_openai(monkeypatch, client, [openai_chunk("Hi")])
+
+    await complete(client, MESSAGES, Usage())
+
+    assert sent["reasoning_effort"] == "low"
 
 
 async def test_openai_compat_estimates_usage_when_none_is_reported(

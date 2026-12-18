@@ -1,14 +1,16 @@
 """Adapter for any OpenAI-compatible chat API: Groq, Gemini, OpenAI, Ollama, OpenRouter."""
 
 from collections.abc import AsyncIterator, Sequence
+from typing import Literal
 
 import openai
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
-from app.llm.base import ChatMessage, LLMError, Usage, estimate_tokens
+from app.llm.base import ChatMessage, Effort, LLMError, Usage, estimate_tokens
 
-MAX_OUTPUT_TOKENS = 2048
+# Reasoning models (Gemini 3+, OpenAI o-series) count thinking tokens against this cap.
+MAX_OUTPUT_TOKENS = 8192
 
 
 def to_openai(message: ChatMessage) -> ChatCompletionMessageParam:
@@ -20,12 +22,15 @@ def to_openai(message: ChatMessage) -> ChatCompletionMessageParam:
 
 
 class OpenAICompatClient:
-    def __init__(self, base_url: str, api_key: str, model: str) -> None:
+    def __init__(
+        self, base_url: str, api_key: str, model: str, effort: Effort | Literal[""] = ""
+    ) -> None:
         # Local servers such as Ollama accept any key, but the SDK requires one.
         self._client = AsyncOpenAI(
             base_url=base_url, api_key=api_key or "unused", timeout=60.0, max_retries=2
         )
         self._model = model
+        self._effort: Effort | None = effort or None
 
     @property
     def model(self) -> str:
@@ -38,6 +43,7 @@ class OpenAICompatClient:
                 messages=[to_openai(message) for message in messages],
                 temperature=0,
                 max_tokens=MAX_OUTPUT_TOKENS,
+                reasoning_effort=self._effort or openai.omit,
                 stream=True,
                 stream_options={"include_usage": True},
             )

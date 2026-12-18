@@ -9,6 +9,7 @@ from typing import Literal, Protocol
 from app.config import Settings, get_settings
 
 Role = Literal["system", "user", "assistant"]
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
 LLMState = Literal["ok", "unreachable", "not_configured"]
 PING_TTL_SECONDS = 60.0
 
@@ -76,7 +77,7 @@ def get_llm(model: str = "") -> LLMClient:
         return AnthropicClient(api_key, model, settings.llm_effort)
     from app.llm.openai_compat import OpenAICompatClient
 
-    return OpenAICompatClient(settings.llm_base_url, api_key, model)
+    return OpenAICompatClient(settings.llm_base_url, api_key, model, settings.llm_effort)
 
 
 _pings: dict[str, tuple[float, bool]] = {}
