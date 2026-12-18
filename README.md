@@ -21,3 +21,8 @@ cd frontend && pnpm install && pnpm dev                         # UI on :3000
 
 - Phase 0 (scaffold): done. FastAPI `/health` (Qdrant and LLM state), Next.js app with Tailwind and
   shadcn/ui showing live backend status, Docker Compose, CI for lint, types and tests.
+- Phase 1 (ingestion): done. PyMuPDF text, pdfplumber tables as Markdown (misdetected boxes are
+  rejected), Tesseract OCR for pages under 50 characters, token chunks (512/64) that never cross
+  pages, bge-small embeddings into Qdrant, a BM25 index (Lucene IDF) on disk, and
+  `POST/GET/DELETE /documents` with background ingestion. Six NIST sample PDFs load with
+  `uv run python -m app.ingest.load_samples`.

@@ -17,6 +17,13 @@ def get_qdrant() -> QdrantClient:
     return QdrantClient(path=str(settings.qdrant_path))
 
 
+def close_qdrant() -> None:
+    """Release the client (and the embedded store's file lock) if one was opened."""
+    if get_qdrant.cache_info().currsize:
+        get_qdrant().close()
+        get_qdrant.cache_clear()
+
+
 def qdrant_reachable() -> bool:
     try:
         get_qdrant().get_collections()

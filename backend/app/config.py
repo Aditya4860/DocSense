@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     top_k: int = Field(default=5, gt=0)
     rerank_min_score: float = 0.2
 
+    tesseract_cmd: str = "tesseract"
+
     storage_dir: Path = BACKEND_DIR / "storage"
     samples_dir: Path = BACKEND_DIR / "data" / "samples"
     max_upload_mb: int = Field(default=20, gt=0)
@@ -64,6 +66,10 @@ class Settings(BaseSettings):
     @property
     def uploads_dir(self) -> Path:
         return self.storage_dir / "uploads"
+
+    @property
+    def bm25_path(self) -> Path:
+        return self.storage_dir / "bm25" / f"{self.qdrant_collection}.pkl"
 
     @property
     def qdrant_path(self) -> Path:

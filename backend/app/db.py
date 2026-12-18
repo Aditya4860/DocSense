@@ -6,6 +6,7 @@ from functools import lru_cache
 from sqlalchemy import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
+import app.models  # noqa: F401  (registers the tables on SQLModel.metadata)
 from app.config import get_settings
 
 

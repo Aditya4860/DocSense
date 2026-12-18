@@ -1,13 +1,101 @@
-"""Test helpers shared across modules."""
+"""Test helpers shared across modules: cache reset, fake models and a fixture PDF builder."""
+
+import math
+import re
+import zlib
+from collections.abc import Sequence
+from pathlib import Path
+
+import pymupdf
 
 from app.config import get_settings
 from app.db import get_engine
-from app.vector_store import get_qdrant
+from app.ingest.chunker import TokenSpan, get_tokenizer
+from app.ingest.embedder import get_embedder
+from app.retrieval.bm25 import tokenize
+from app.vector_store import close_qdrant
+
+SCANNED_SENTENCE = "The quarterly audit found seven open findings."
+TABLE_ROWS = [
+    ["Requirement", "Value"],
+    ["Minimum length", "8 characters"],
+    ["Maximum length", "64 characters"],
+]
 
 
 def reset_caches() -> None:
-    """Drop cached settings and clients so the next call re-reads the environment."""
-    if get_qdrant.cache_info().currsize:
-        get_qdrant().close()
-    for cached in (get_settings, get_engine, get_qdrant):
+    """Drop cached settings, clients and models so the next call re-reads the environment."""
+    close_qdrant()
+    for cached in (get_settings, get_engine, get_tokenizer, get_embedder):
         cached.cache_clear()
+
+
+class PieceTokenizer:
+    """Splits words into 3-character pieces; only a word's first piece starts a word."""
+
+    def spans(self, text: str) -> list[TokenSpan]:
+        return [
+            TokenSpan(i, min(i + 3, word.end()), i == word.start())
+            for word in re.finditer(r"\S+", text)
+            for i in range(word.start(), word.end(), 3)
+        ]
+
+
+class HashEmbedder:
+    """Deterministic bag-of-words vectors, so similar texts get similar embeddings."""
+
+    dimension = 64
+
+    def _vector(self, text: str) -> list[float]:
+        vector = [0.0] * self.dimension
+        for token in tokenize(text):
+            vector[zlib.crc32(token.encode()) % self.dimension] += 1.0
+        norm = math.sqrt(sum(x * x for x in vector)) or 1.0
+        return [x / norm for x in vector]
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        return [self._vector(text) for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._vector(text)
+
+
+def _add_text_page(pdf: pymupdf.Document) -> None:
+    page = pdf.new_page()
+    body = (
+        "Digital identity guidelines describe how verifiers authenticate subscribers. "
+        "Passwords must be checked against lists of commonly used or compromised values. "
+    ) * 6
+    page.insert_textbox(pymupdf.Rect(72, 72, 523, 500), body, fontsize=11)
+
+
+def _add_table_page(pdf: pymupdf.Document) -> None:
+    page = pdf.new_page()
+    page.insert_text((72, 80), "Table 1 lists the password length requirements.", fontsize=11)
+    for r, row in enumerate(TABLE_ROWS):
+        for c, cell in enumerate(row):
+            rect = pymupdf.Rect(72 + c * 200, 100 + r * 24, 272 + c * 200, 124 + r * 24)
+            page.draw_rect(rect, color=(0, 0, 0), width=0.8)
+            page.insert_text((rect.x0 + 4, rect.y0 + 16), cell, fontsize=10)
+    page.insert_text((72, 220), "Text after the table explains these values.", fontsize=11)
+
+
+def _add_scanned_page(pdf: pymupdf.Document) -> None:
+    source = pymupdf.open()
+    source_page = source.new_page()
+    source_page.insert_textbox(
+        pymupdf.Rect(60, 80, 540, 400), f"SCANNED NOTICE\n{SCANNED_SENTENCE}", fontsize=22
+    )
+    pixmap = source_page.get_pixmap(dpi=200)
+    page = pdf.new_page()
+    page.insert_image(page.rect, pixmap=pixmap)
+
+
+def build_fixture_pdf(path: Path) -> Path:
+    """Three pages: plain text, a ruled table, and an image-only (scanned) page."""
+    pdf = pymupdf.open()
+    _add_text_page(pdf)
+    _add_table_page(pdf)
+    _add_scanned_page(pdf)
+    pdf.save(path)
+    return path
