@@ -21,7 +21,12 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   100 a11y over three runs, desktop 100/100. Not done: deploy (needs the user's Hugging Face,
   Qdrant Cloud and Vercel accounts and a GitHub repo); Docker images not built locally (no
   Docker here), CI builds them once the repo is on GitHub)
-- [ ] Phase 6: README and showcase
+- [ ] Phase 6: README and showcase (README written: pitch, screenshots, run-locally steps,
+  Mermaid architecture diagram (rendered and checked), design decisions, what failed and what
+  changed, limitations; resume bullets in docs/resume-bullets.md. Fresh clone: 159 tests pass,
+  frontend lint/tsc/build pass, samples ingest in 175 s, no-key chat shows "No LLM is
+  configured". Not done: live demo link (deploy), demo GIF (needs LLM quota), timed
+  `docker compose up` from a clean machine (no Docker here))
 
 ## Environment notes
 - Windows dev machine, no Docker installed: run Qdrant embedded (`QDRANT_URL` empty) for local checks.
@@ -33,9 +38,13 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   but rbi.org.in / rbidocs.rbi.org.in block this machine. Swappable: replace backend/data/samples.
 
 ## Next up
-Phase 5 deployment is waiting on the user (accounts above). Meanwhile Phase 6 (README) can go
-ahead; its demo GIF and the remaining LLM-judged runs need the Gemini quota (resets midnight
-Pacific) or a paid key.
+All remaining items need something from the user:
+1. Deploy (Phase 5 acceptance, Phase 6 demo link): a GitHub repo, then Hugging Face, Qdrant
+   Cloud and Vercel accounts; follow README "Deploy".
+2. Docker on this machine (or CI on GitHub) for the `docker compose up` stranger check.
+3. Gemini quota (resets midnight Pacific) or a paid key: LLM-judged `hybrid` and
+   `hybrid_rerank` runs, then the README table, eval screenshots, the [bracketed] resume
+   bullets, and a demo GIF (record the chat answering a sample question with Playwright).
 
 Phase 5 notes:
 - Reranker speed: dynamic int8 quantization tried and dropped (14% faster, reordered results).

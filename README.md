@@ -1,21 +1,107 @@
 # DocSense
 
-Upload PDFs, ask questions, get answers with page-level citations, and see measured retrieval and answer
-quality on an evaluation dashboard.
+Ask questions about your PDFs and get answers that cite the exact page, with retrieval and
+answer quality measured on a 119-question test set instead of assumed.
 
-## Quick start
+**Live demo:** not deployed yet; the steps are under [Deploy](#deploy).
+
+![A cited answer with the source PDF open at the cited page](docs/screenshots/chat-citation.png)
+
+- **Cited answers.** Each claim carries a `[n]` marker; clicking it opens the PDF at that page
+  with the passage highlighted. Questions the documents don't cover are declined instead of
+  answered from the model's memory.
+- **Hybrid retrieval.** Dense vectors and BM25 keywords fused with reciprocal rank fusion, then a
+  cross-encoder reranker: 94.9% of questions find the answering page in the top 5, against
+  65.3% for vector search alone.
+- **Evaluation dashboard.** Hit rate, MRR, refusal accuracy, LLM-judged correctness and
+  faithfulness, latency and cost per config, with run history and the failing questions. A CI
+  gate fails the build if retrieval quality drops.
+- **Any LLM.** OpenAI-compatible APIs (Gemini, Groq, OpenAI, Ollama) or Anthropic, chosen in `.env`.
+
+| Chat | Evaluation | Mobile |
+|---|---|---|
+| ![Streamed answer](docs/screenshots/chat-answer.png) | ![Evaluation dashboard](docs/screenshots/eval-light.png) | ![Mobile sources](docs/screenshots/mobile-sources.png) |
+
+## Run it locally
+
+You need Docker and an LLM API key. A free [Google AI Studio](https://aistudio.google.com/apikey)
+key works; so do Groq, OpenAI, a local Ollama, or Anthropic.
 
 ```bash
-cp .env.example .env        # add an LLM key and model
-docker compose up --build   # http://localhost:3000
+git clone <this repository> docsense && cd docsense
+cp .env.example .env
 ```
 
-Without Docker:
+Set three lines in `.env` (Gemini shown; `.env.example` has the other providers):
 
 ```bash
-cd backend && uv sync && uv run uvicorn app.main:app --reload   # API on :8000
-cd frontend && pnpm install && pnpm dev                         # UI on :3000
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_API_KEY=<your key>
+LLM_MODEL=gemini-3.5-flash-lite
 ```
+
+```bash
+docker compose up --build   # then open http://localhost:3000
+```
+
+The first build downloads the embedding and reranker models into the image (about 1.2 GB). On
+first start the backend ingests the six sample PDFs (NIST AI and cybersecurity standards, 357
+pages; about 3 minutes on a laptop CPU). The Documents page shows their progress, and the chat
+suggests questions once they are ready. Upload your own PDFs on the Documents page.
+
+Without Docker (Python 3.11 with [uv](https://docs.astral.sh/uv/), Node 22 with pnpm), with
+`QDRANT_URL` left empty as in `.env.example`, Qdrant runs embedded under `backend/storage/qdrant`:
+
+```bash
+cd backend
+uv sync && uv run python -m app.ingest.load_samples   # ingest the samples once
+uv run uvicorn app.main:app --reload                  # API on :8000
+
+cd frontend                                           # in a second terminal
+pnpm install && pnpm dev                              # UI on :3000
+```
+
+OCR of scanned pages needs [Tesseract](https://github.com/tesseract-ocr/tesseract) on the PATH
+(the Docker image has it); without it, text pages work and image-only pages stay empty.
+
+Checks: `cd backend && uv run pytest && uv run ruff check . && uv run mypy`, and
+`cd frontend && pnpm lint && pnpm tsc --noEmit && pnpm build`.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    Docs["Documents page"] -- upload --> Parse
+    subgraph Ingest["Ingestion (background thread)"]
+        direction LR
+        Parse["Parse: PyMuPDF text,<br/>pdfplumber tables,<br/>Tesseract OCR"] --> Split["Chunk: 512 tokens,<br/>never across pages"] --> Embed["Embed:<br/>bge-small-en-v1.5"]
+    end
+    subgraph Stores["Storage"]
+        direction LR
+        Files[("PDF files")]
+        SQLite[("SQLite: documents, chunks,<br/>chats, eval runs")]
+        BM25[("BM25 index")]
+        Qdrant[("Qdrant vectors")]
+    end
+    Parse --> Files
+    Split --> SQLite
+    Split --> BM25
+    Embed --> Qdrant
+    Chat["Chat page"] -- "question (SSE stream back)" --> Rewrite
+    Eval["Evaluation page"] -- start run --> Runner["Eval runner + LLM judge"] -- each test question --> Rewrite
+    subgraph Answer["Question to answer"]
+        direction LR
+        Rewrite["Rewrite<br/>follow-up"] --> Search["Dense + BM25,<br/>RRF fusion"] --> Rerank["Rerank top 20:<br/>bge-reranker-base"] --> Guard{"Best score<br/>≥ 0.2?"}
+        Guard -- yes --> LLM["LLM adapter:<br/>OpenAI-compatible<br/>or Anthropic"] --> Cite["Check<br/>citations"]
+        Guard -- no --> Decline["Decline,<br/>no LLM call"]
+    end
+    BM25 --> Search
+    Qdrant --> Search
+```
+
+The eval runner calls the same retrieval, guardrail, prompt and citation code as the chat, so
+its numbers describe what users get. Every LLM call goes through one provider interface in
+`backend/app/llm/`; retrieval is plain Python (no LangChain or LlamaIndex).
 
 ## Evaluation
 
@@ -82,6 +168,70 @@ CI runs a retrieval-only gate on an evenly spaced 30-question subset and fails i
 drops more than 3 points below `backend/eval/baseline.json` (`python -m eval.gate --update`
 records a new baseline).
 
+## Design decisions
+
+- **Chunks never cross a page boundary.** A citation then names one page, and the viewer can
+  open it and highlight the passage. 512-token chunks with 64 overlap won on the test set:
+  256 tokens lost 1 point of hit rate, 128 tokens lost 8.
+- **Hybrid search before a reranker.** Standards text is full of identifiers that embeddings
+  blur ("PO.5.2", "MS-2.5-001"); BM25 matches them exactly. Reciprocal rank fusion merges the two
+  lists without tuning score scales, and the cross-encoder reads question and passage together
+  to order the top 20.
+- **Decline before calling the LLM.** If the best reranker score is under 0.2, the answer is a
+  polite "not covered" with no LLM call: no cost, no LLM latency, nothing to hallucinate from. The
+  threshold gets 90.8% refusal accuracy on retrieval alone.
+- **Citations are checked, sources are sanitized.** Markers that point at a source the model was
+  not given are removed, and sentences in retrieved text that read like instructions to the model
+  ("ignore previous instructions") are replaced with a marker before the prompt is built.
+- **Plain Python retrieval, one LLM interface.** Each step is a small function that can be read,
+  tested and measured on its own; the provider is a config line, which is how the evaluation ran
+  on Gemini's free tier.
+- **Evaluation is part of the product.** Configs are YAML, runs are stored in SQLite with every
+  per-question result, and a retrieval-only check (no LLM, no cost, deterministic) runs in CI.
+- **Sample documents.** Six public-domain NIST standards: long, structured, table-heavy and full
+  of identifiers, which is what makes retrieval hard. Replace `backend/data/samples/` to change
+  the domain.
+
+## What failed and what changed
+
+- **Vector search alone found the right page for only 65% of questions.** Embeddings blur the
+  difference between near-identical identifiers and section names. Adding BM25 with RRF took it
+  to 84%, and the reranker to 95%.
+- **rank-bm25 ignored common terms.** Its Okapi IDF gives next to no weight to any term found in
+  half the chunks or more, which hurts most when a search is scoped to one document, where a
+  question's key terms appear in many chunks. Switched to Lucene's IDF, which stays positive.
+- **pdfplumber found tables that weren't tables.** Boxed text and page frames came out as tables
+  whose cells missed most of the text inside them, so that text was lost. A detected table is now kept only if its cells hold 80%
+  of the words inside its box.
+- **Reranking takes ~7 s on a laptop CPU.** Dynamic int8 quantization was 14% faster but changed
+  the order of the top results, so it was dropped. Scoring 10 candidates instead of 20 is 43%
+  faster for 3 points of hit rate; it is a setting (`RERANK_POOL`) and the deploy uses it.
+- **A stalled LLM provider held the answer stream for 3 minutes** (60 s timeout, 3 attempts).
+  Now 30 s and one retry, both configurable, then a clear error in the chat.
+- **The LLM-drafted test set had mistakes.** Some questions had answers on several pages, or
+  named the wrong document; they were reworded or dropped by hand before any run counted.
+- **Free-tier rate limits broke evaluation runs.** Added pacing between LLM calls, concurrent
+  questions with retrieval kept sequential (so latency stays comparable), and retrieval-only
+  runs that need no LLM.
+- **The CI gate's own runs filled the dashboard.** The gate now deletes its run after measuring.
+- **Mobile Lighthouse performance was 81-91.** Reading the conversation id on the server let the
+  chat page prerender, and the Markdown renderer loads lazily: now 94-97, and accessibility 100
+  after replacing tabs that had no tab panels with a segmented control.
+
+## Limitations
+
+- English only: the embedding and reranker models are English models.
+- Reranking on CPU dominates latency (4-9 s per question before the LLM starts). A GPU, or a
+  smaller reranker, would bring it under a second.
+- The LLM judge is the same small model that answers, so the faithfulness score is likely
+  lenient; LLM-judged runs of the hybrid configs are still to come (free-tier quota).
+- Test-set labels were re-checked for retrieval misses only, so hit rate may be slightly high.
+- One backend process: uploads are ingested in a background thread, not a job queue, and the rate
+  limit is counted in memory. Embedded Qdrant (local dev) allows one process at a time.
+- No accounts: anyone who can reach the app can upload and delete. `DEMO_MODE=true` limits a
+  public deployment to the sample documents.
+- Answers cite pages, not exact lines; the viewer highlights the cited passage within the page.
+
 ## Deploy
 
 The public demo runs the backend on a Hugging Face Space (free CPU: 2 vCPU, 16 GB RAM, enough for
@@ -146,3 +296,7 @@ be traced from the browser's network panel to the server log.
   embeddings, models loaded at startup, interrupted ingestion resumed, `DEMO_MODE`, models baked
   into the backend image, deploy steps above. Lighthouse on the chat page: mobile 94-97
   performance and 100 accessibility, desktop 100 and 100.
+- Phase 6 (README): written; checks pending. Pitch, architecture diagram, design decisions, what
+  failed and what changed, limitations, run-locally steps. A fresh clone passes all tests and
+  builds and ingests the samples in 3 minutes without Docker. Still to do: the live demo link,
+  a demo GIF, and a timed `docker compose up` from a clean machine.
