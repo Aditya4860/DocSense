@@ -69,7 +69,11 @@ Phase 4 caveats worth keeping in mind:
 Screenshot walkthrough scripts (playwright-core driving the system Edge) lived in the session
 scratchpad; re-create them if screenshots need refreshing.
 
-LLM setup in the user's `.env`: Gemini through the OpenAI-compatible endpoint, model
+LLM setup in the user's `.env` (since 2026-12-21): Groq, LLM_MODEL=openai/gpt-oss-120b, LLM_EFFORT=low,
+prices 0.33/0.71, EVAL_REQUEST_INTERVAL=20. Groq free tier per model: 100 requests/day, 8,000
+tokens/minute (from the x-ratelimit headers), so a full 119-question LLM-judged run does not fit
+in a day. gpt-oss writes citations as 【4†L13-L16】; the server and UI rewrite them as [4].
+Earlier setup: Gemini through the OpenAI-compatible endpoint, model
 gemini-3.5-flash-lite, LLM_EFFORT=low. gemini-3.8-flash and gemini-flash-latest returned 503
 "high demand" / timed out on this key (free tier) on 2026-12-19; gemini-3-flash-preview worked
 (4.4 s on a 4k-token prompt) if a stronger model is wanted.

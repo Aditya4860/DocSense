@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from app.answer.citations import cited_numbers, strip_invalid_citations
+from app.answer.citations import cited_numbers, normalize_citations, strip_invalid_citations
 from app.answer.guardrails import sanitize_source_text, should_refuse
 from app.config import get_settings
 from app.llm.base import ChatMessage, Usage, cost, get_llm
@@ -68,8 +68,9 @@ def prompt_sources(candidates: Sequence[Candidate]) -> list[PromptSource]:
 
 
 def clean_answer(text: str, source_count: int) -> str:
-    """Drop citations of sources the model was not given, and surrounding whitespace."""
-    return strip_invalid_citations(text, set(range(1, source_count + 1))).strip()
+    """Normalize citation markers, drop ones for sources the model was not given, and trim."""
+    valid = set(range(1, source_count + 1))
+    return strip_invalid_citations(normalize_citations(text), valid).strip()
 
 
 def is_not_covered(answer: str) -> bool:

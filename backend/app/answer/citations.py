@@ -3,6 +3,13 @@
 import re
 
 CITATION_RE = re.compile(r"\[(\d{1,3})\]")
+# gpt-oss models fall back to their native marker, e.g. 【4†L13-L16】 or 【2】, for source 4 or 2.
+NATIVE_CITATION_RE = re.compile(r"【(\d{1,3})(?:†[^】]*)?】")
+
+
+def normalize_citations(answer: str) -> str:
+    """Rewrite native gpt-oss markers as [n]."""
+    return NATIVE_CITATION_RE.sub(r"[\1]", answer)
 
 
 def cited_numbers(answer: str) -> list[int]:

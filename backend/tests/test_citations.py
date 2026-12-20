@@ -1,4 +1,7 @@
-from app.answer.citations import cited_numbers, strip_invalid_citations
+import pytest
+
+from app.answer.citations import cited_numbers, normalize_citations, strip_invalid_citations
+from app.answer.generator import clean_answer
 
 
 def test_cited_numbers_are_distinct_in_order_of_appearance() -> None:
@@ -23,3 +26,22 @@ def test_strip_invalid_citations_keeps_valid_text_untouched() -> None:
 
 def test_strip_invalid_citations_with_no_sources_removes_all_markers() -> None:
     assert strip_invalid_citations("Claim [1].", set()) == "Claim."
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Policy is set【4†L13-L16】.", "Policy is set[4]."),
+        ("Roles【2】 and oversight【4†source】", "Roles[2] and oversight[4]"),
+        ("Already [1] fine", "Already [1] fine"),
+    ],
+)
+def test_native_gpt_oss_markers_become_numbered_citations(raw: str, expected: str) -> None:
+    assert normalize_citations(raw) == expected
+
+
+def test_clean_answer_checks_native_markers_like_numbered_ones() -> None:
+    assert (
+        clean_answer("Set by policy【1†L2】 and law【9†L1】.", source_count=2)
+        == "Set by policy[1] and law."
+    )

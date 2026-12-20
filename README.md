@@ -5,7 +5,7 @@ answer quality measured on a 119-question test set instead of assumed.
 
 **Live demo:** not deployed yet; the steps are under [Deploy](#deploy).
 
-![A cited answer with the source PDF open at the cited page](docs/screenshots/chat-citation.png)
+![Asking a question: the answer streams in with citation chips, and a chip opens the PDF at the cited page](docs/demo.gif)
 
 - **Cited answers.** Each claim carries a `[n]` marker; clicking it opens the PDF at that page
   with the passage highlighted. Questions the documents don't cover are declined instead of

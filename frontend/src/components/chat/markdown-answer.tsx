@@ -7,12 +7,19 @@ import remarkGfm from "remark-gfm";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Source } from "@/lib/types";
 
-const CITATION_RE = /\[(\d{1,3})\](?!\()/g;
+/** [n], or the native gpt-oss marker such as 【4†L13-L16】 that the server rewrites when done. */
+const CITATION_RE = /\[(\d{1,3})\](?!\()|【(\d{1,3})(?:†[^】]*)?】/g;
 const CITE_PREFIX = "#cite-";
 
-/** Turn [n] markers into links the renderer below shows as citation chips. */
+/** Turn citation markers into links the renderer below shows as citation chips. */
 function linkCitations(text: string): string {
-  return text.replace(CITATION_RE, (_, n: string) => `[${n}](${CITE_PREFIX}${n})`);
+  return text.replace(
+    CITATION_RE,
+    (_, plain: string | undefined, native: string | undefined) => {
+      const n = plain ?? native;
+      return `[${n}](${CITE_PREFIX}${n})`;
+    },
+  );
 }
 
 interface CitationChipProps {
