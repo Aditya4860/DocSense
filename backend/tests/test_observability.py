@@ -4,6 +4,7 @@ import sys
 
 import pytest
 from fastapi.testclient import TestClient
+from loguru import logger as loguru_logger
 
 from app.observability import JsonFormatter, adopt_library_loggers, request_id_var
 
@@ -67,7 +68,7 @@ def test_one_access_line_per_request(client: TestClient, caplog: pytest.LogCaptu
 
 
 def test_library_loggers_are_routed_through_ours(monkeypatch: pytest.MonkeyPatch) -> None:
-    library = logging.getLogger("transformers")
+    library = logging.getLogger("huggingface_hub")
     monkeypatch.setattr(library, "handlers", [logging.StreamHandler()])
     monkeypatch.setattr(library, "propagate", False)
 
@@ -79,3 +80,15 @@ def test_library_loggers_are_routed_through_ours(monkeypatch: pytest.MonkeyPatch
 def test_uvicorn_color_message_is_not_repeated() -> None:
     line = json.loads(JsonFormatter().format(make_record(color_message="\x1b[36mhi\x1b[0m")))
     assert "color_message" not in line
+
+
+def test_fastembed_warnings_reach_our_handler(caplog: pytest.LogCaptureFixture) -> None:
+    adopt_library_loggers()
+
+    with caplog.at_level(logging.INFO, logger="fastembed"):
+        loguru_logger.info("too chatty")
+        loguru_logger.warning("model file missing")
+
+    assert [(r.name, r.levelname, r.message) for r in caplog.records] == [
+        ("fastembed", "WARNING", "model file missing")
+    ]

@@ -10,6 +10,7 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 backend/storage/
+backend/.models/
 
 # Node
 node_modules/

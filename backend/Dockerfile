@@ -21,14 +21,26 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/app/.cache/huggingface \
     HF_HUB_DISABLE_PROGRESS_BARS=1 \
+    MODEL_CACHE_DIR=/app/.models \
     STORAGE_DIR=/app/storage
-RUN mkdir -p /app/storage /app/.cache/huggingface && chown -R app:app /app/storage /app/.cache
+RUN mkdir -p /app/storage /app/.models /app/.cache/huggingface \
+    && chown -R app:app /app/storage /app/.models /app/.cache
 USER app
 # Bake the models into the image: no download at start, nor on every restart of a host whose
-# disk is not persistent (Hugging Face Spaces). Other models set at runtime download on first use.
+# disk is not persistent. BAKE_RERANKER=false leaves out the 1 GB reranker for a host too small
+# to run it (RETRIEVAL_MODE=hybrid). BAKE_SAMPLES=true also indexes the sample PDFs into embedded
+# Qdrant and imports the measured evaluation runs, so a read-only demo starts ready.
 ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 ARG RERANKER_MODEL=BAAI/bge-reranker-base
-RUN python -c "import sys; from sentence_transformers import CrossEncoder, SentenceTransformer; \
-SentenceTransformer(sys.argv[1]); CrossEncoder(sys.argv[2])" "$EMBEDDING_MODEL" "$RERANKER_MODEL"
+ARG BAKE_RERANKER=true
+ARG BAKE_SAMPLES=false
+RUN python -c "from app.ingest.embedder import get_embedder; from app.ingest.chunker import \
+get_tokenizer; get_embedder(); get_tokenizer()" \
+    && if [ "$BAKE_RERANKER" = "true" ]; then \
+        python -c "from app.retrieval.reranker import get_reranker; get_reranker()"; fi \
+    && if [ "$BAKE_SAMPLES" = "true" ]; then \
+        QDRANT_URL= python -m app.ingest.load_samples \
+        && python -m eval.snapshot import data/eval_snapshot.json; fi
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# PORT is set by hosts such as Render; 8000 otherwise (docker compose).
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -24,27 +24,28 @@ answer quality measured on a 119-question test set instead of assumed.
 
 ## Run it locally
 
-You need Docker and an LLM API key. A free [Google AI Studio](https://aistudio.google.com/apikey)
-key works; so do Groq, OpenAI, a local Ollama, or Anthropic.
+You need Docker and an LLM API key. A free [Groq](https://console.groq.com/keys) or
+[Google AI Studio](https://aistudio.google.com/apikey) key works; so do OpenAI, a local Ollama,
+or Anthropic.
 
 ```bash
 git clone https://github.com/Aditya4860/DocSense.git && cd DocSense
 cp .env.example .env
 ```
 
-Set three lines in `.env` (Gemini shown; `.env.example` has the other providers):
+Set two lines in `.env` (Groq shown, whose address is already the default; `.env.example` has
+the other providers):
 
 ```bash
-LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 LLM_API_KEY=<your key>
-LLM_MODEL=gemini-3.5-flash-lite
+LLM_MODEL=openai/gpt-oss-120b
 ```
 
 ```bash
 docker compose up --build   # then open http://localhost:3000
 ```
 
-The first build downloads the embedding and reranker models into the image (about 1.2 GB). On
+The first build downloads the embedding and reranker models into the image (about 1.1 GB). On
 first start the backend ingests the six sample PDFs (NIST AI and cybersecurity standards, 357
 pages; about 3 minutes on a laptop CPU). The Documents page shows their progress, and the chat
 suggests questions once they are ready. Upload your own PDFs on the Documents page.
@@ -213,6 +214,12 @@ records a new baseline).
 - **Free-tier rate limits broke evaluation runs.** Added pacing between LLM calls, concurrent
   questions with retrieval kept sequential (so latency stays comparable), and retrieval-only
   runs that need no LLM.
+- **The planned free host disappeared, and the next one was too small.** Hugging Face Spaces now
+  needs a paid plan for Docker apps, and Render's free plan has 512 MB, less than PyTorch alone
+  uses with the models loaded. Both models now run on ONNX Runtime (fastembed): the same vectors
+  (cosine 1.0000 against PyTorch) and reranker scores (within 1e-7), the same hit rate and MRR
+  in a full re-run, no PyTorch in the image. The demo leaves out the reranker and ships its index
+  inside the image.
 - **The CI gate's own runs filled the dashboard.** The gate now deletes its run after measuring.
 - **Mobile Lighthouse performance was 81-91.** Reading the conversation id on the server let the
   chat page prerender, and the Markdown renderer loads lazily: now 94-97, and accessibility 100
@@ -234,35 +241,34 @@ records a new baseline).
 
 ## Deploy
 
-The public demo runs the backend on a Hugging Face Space (free CPU: 2 vCPU, 16 GB RAM, enough for
-the reranker), vectors on Qdrant Cloud (free 1 GB cluster) and the frontend on Vercel. Render's
-free tier (512 MB) is too small for the reranker.
+The public demo is free on both ends: the backend on [Render](https://render.com)'s free plan
+(0.1 CPU, 512 MB RAM) and the frontend on [Vercel](https://vercel.com)'s Hobby plan.
 
-1. **Qdrant Cloud**: create a free cluster and an API key. Note the cluster URL.
-2. **Backend (Hugging Face Space)**: create a Space with the Docker SDK (blank template). In its
-   `README.md` front matter add `app_port: 8000`. Under *Settings*, add:
-   - secrets: `LLM_API_KEY`, `QDRANT_API_KEY`
-   - variables: `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `QDRANT_URL`, `DEMO_MODE=true`,
-     `LOAD_SAMPLES_ON_STARTUP=true`, `FORWARDED_ALLOW_IPS=*`, `RERANK_POOL=10`,
-     `CORS_ORIGINS=["https://<your-app>.vercel.app"]`
+512 MB is too little for the reranker, so the demo runs the `hybrid` config (dense + BM25,
+83.7% hit rate @5 instead of 94.9% with the reranker; see Evaluation). Both models run on ONNX
+Runtime through fastembed, which needs a fraction of PyTorch's memory, and the image is built
+with `BAKE_SAMPLES=true`: the six samples are indexed into embedded Qdrant and the measured
+evaluation runs are imported at build time. Render's disk is wiped whenever a free service
+sleeps (after 15 minutes without visitors), so nothing has to be rebuilt on a 0.1 CPU at start.
+CI builds this exact image and runs it inside 0.1 CPU and 512 MB before anything is deployed.
 
-   Then push the backend folder:
-   ```bash
-   pip install -U huggingface_hub && hf auth login
-   hf upload <user>/<space> backend . --repo-type space \
-     --exclude ".venv/*" --exclude "storage/*" --exclude "tests/*" --exclude "**/__pycache__/*"
-   ```
-   The image has the models baked in; the first start ingests the sample PDFs (a few minutes;
-   the Documents page shows progress). The Space's disk is not persistent, so SQLite and the
-   keyword index are rebuilt from the samples on every restart; sample ids are stable, so the
-   vectors in Qdrant Cloud are overwritten, not duplicated.
-3. **Frontend (Vercel)**: import the repository, set the root directory to `frontend`, and set
-   `NEXT_PUBLIC_API_URL=https://<user>-<space>.hf.space` (and optionally `NEXT_PUBLIC_GITHUB_URL`).
+1. **Backend (Render)**: sign in with GitHub, choose *New > Blueprint* and pick this repository.
+   `render.yaml` describes the service; Render asks for two values:
+   - `LLM_API_KEY`: a [Groq](https://console.groq.com/keys) key (free tier)
+   - `CORS_ORIGINS`: the Vercel address from step 2, as a JSON list, e.g.
+     `["https://docsense.vercel.app"]` (enter `["http://localhost:3000"]` for now if Vercel
+     isn't set up yet, and change it under *Environment* later)
 
-`FORWARDED_ALLOW_IPS=*` makes the per-IP rate limit use the client address from the platform
-proxy's `X-Forwarded-For`; without it every visitor shares the proxy's address and one limit.
-`RERANK_POOL=10` halves reranking time on the Space's 2 vCPUs for about 3 points of hit rate
-(see the results above).
+   The first build takes several minutes (models and sample index). The API is then at
+   `https://docsense-api.onrender.com` (or the name Render shows).
+2. **Frontend (Vercel)**: sign in with GitHub, *Add New > Project*, import this repository, set
+   the root directory to `frontend`, and add the environment variable
+   `NEXT_PUBLIC_API_URL=<the Render address>` (optionally `NEXT_PUBLIC_GITHUB_URL`).
+3. Put the Vercel address into `CORS_ORIGINS` on Render if you used a placeholder.
+
+A sleeping service takes about a minute to wake; the site shows a "Starting the server" notice
+meanwhile. `FORWARDED_ALLOW_IPS=*` (set by the Blueprint) makes the per-IP rate limit use the
+visitor's address from Render's proxy instead of the proxy's own.
 
 Every response carries an `X-Request-ID` (the caller's, if it sends a well-formed one), and the
 backend logs one JSON object per line, each with the request id, so a slow or failed answer can
@@ -296,6 +302,10 @@ be traced from the browser's network panel to the server log.
   embeddings, models loaded at startup, interrupted ingestion resumed, `DEMO_MODE`, models baked
   into the backend image, deploy steps above. Lighthouse on the chat page: mobile 94-97
   performance and 100 accessibility, desktop 100 and 100.
+- Deployment target: Render (backend, free plan) and Vercel (frontend). Models moved to ONNX
+  Runtime so the backend fits 512 MB; `render.yaml`, an image with the samples and evaluation runs
+  baked in, a CI job that runs that image inside 0.1 CPU and 512 MB, and a "Starting the server"
+  notice for the free plan's wake-up.
 - Phase 6 (README): written; checks pending. Pitch, architecture diagram, design decisions, what
   failed and what changed, limitations, run-locally steps. A fresh clone passes all tests and
   builds and ingests the samples in 3 minutes without Docker. Still to do: the live demo link,

@@ -39,8 +39,10 @@ jobs:
       - run: uv sync --frozen
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/huggingface
-          key: hf-models-${{ hashFiles('backend/eval/configs/*.yaml') }}
+          path: |
+            ~/.cache/huggingface
+            backend/.models
+          key: models-${{ hashFiles('backend/eval/configs/*.yaml', 'backend/uv.lock') }}
       - name: Retrieval quality gate
         run: uv run python -m eval.gate
 
@@ -70,3 +72,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
+
+  render-image:
+    # The image render.yaml deploys, run within Render's free plan: 0.1 CPU and 512 MB.
+    runs-on: ubuntu-latest
+    env:
+      LIMITS: --memory=512m --memory-swap=512m --cpus=0.1
+      DEMO_ENV: >-
+        -e RETRIEVAL_MODE=hybrid -e DEMO_MODE=true -e MODEL_THREADS=1 -e HF_HUB_OFFLINE=1
+        -e LOG_FORMAT=text
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with the samples baked in and no reranker
+        run: >-
+          docker build -t docsense-render
+          --build-arg BAKE_SAMPLES=true --build-arg BAKE_RERANKER=false backend
+      - name: Retrieval finds the right page within the limits
+        run: |
+          docker run --rm -i $LIMITS $DEMO_ENV docsense-render python - <<'PY'
+          import resource
+          from app.retrieval.pipeline import default_space, retrieve
+          hits = retrieve(default_space(), "What does the Govern function cover?", "hybrid", 5)
+          for hit in hits:
+              print(f"{hit.score:.4f} {hit.document_name} p.{hit.page}")
+          peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+          print(f"peak memory {peak_mb:.0f} MB")
+          assert any(h.document_name == "nist_csf_2_0.pdf" for h in hits), "CSF not retrieved"
+          assert peak_mb < 450, "too close to the 512 MB limit"
+          PY
+      - name: The API starts and serves the demo within the limits
+        run: |
+          docker run -d --name api -p 8000:10000 -e PORT=10000 $LIMITS $DEMO_ENV docsense-render
+          for i in $(seq 1 60); do curl -sf localhost:8000/health && break; sleep 5; done
+          curl -sf localhost:8000/health
+          curl -sf localhost:8000/documents | python3 -c "import json,sys; d=json.load(sys.stdin); \
+            assert len(d) == 6 and {x['status'] for x in d} == {'ready'}, d; print(len(d), 'ready')"
+          curl -sf localhost:8000/eval/runs | python3 -c "import json,sys; d=json.load(sys.stdin); \
+            assert d, 'no evaluation runs'; print(len(d), 'evaluation runs')"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8000/eval/runs \
+            -H 'content-type: application/json' -d '{"config": "hybrid"}')" = 403
+          docker stats --no-stream api
+          test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
+      - if: always()
+        run: docker logs api || true

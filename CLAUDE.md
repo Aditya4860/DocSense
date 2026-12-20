@@ -8,10 +8,11 @@ Progress and the resume point live in PROGRESS.md.
 ## Stack
 - Backend: Python 3.11, FastAPI, uv, pydantic-settings, SQLModel (SQLite), Qdrant (server or embedded), rank-bm25
 - Ingestion: PyMuPDF (text), pdfplumber (tables to Markdown), pytesseract (OCR for pages under 50 chars)
-- Models: `BAAI/bge-small-en-v1.5` embeddings, `BAAI/bge-reranker-base` cross-encoder (sentence-transformers, CPU torch)
+- Models: `BAAI/bge-small-en-v1.5` embeddings, `BAAI/bge-reranker-base` cross-encoder (fastembed on ONNX Runtime, CPU)
 - LLM: provider interface in `backend/app/llm/` with OpenAI-compatible and Anthropic adapters, chosen by `LLM_PROVIDER`
 - Frontend: Next.js App Router, Tailwind, shadcn/ui, lucide-react, react-pdf, Recharts, TanStack Query, next-themes, sonner
 - Ops: Docker Compose (qdrant, backend, frontend), GitHub Actions, pytest, ruff, mypy, eslint, tsc
+- Deploy: backend on Render free (`render.yaml`, hybrid mode, samples baked in), frontend on Vercel
 
 ## Folder layout
 ```

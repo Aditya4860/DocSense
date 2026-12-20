@@ -1,0 +1,55 @@
+# Render Blueprint for the public demo backend (free plan: 0.1 CPU, 512 MB).
+# Dashboard: New > Blueprint > this repository. You are asked for LLM_API_KEY and CORS_ORIGINS.
+services:
+  - type: web
+    name: docsense-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
+    envVars:
+      # Build: index the samples into the image; leave out the reranker, too heavy for 512 MB.
+      - key: BAKE_SAMPLES
+        value: "true"
+      - key: BAKE_RERANKER
+        value: "false"
+      # Runtime
+      - key: RETRIEVAL_MODE
+        value: hybrid
+      - key: DEMO_MODE
+        value: "true"
+      - key: LOAD_SAMPLES_ON_STARTUP
+        value: "false"
+      - key: MODEL_THREADS
+        value: "1"
+      - key: HF_HUB_OFFLINE
+        value: "1"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: RATE_LIMIT
+        value: 10/minute
+      - key: LLM_PROVIDER
+        value: openai_compat
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_EFFORT
+        value: low
+      - key: LLM_PRICE_INPUT_PER_MTOK
+        value: "0.33"
+      - key: LLM_PRICE_OUTPUT_PER_MTOK
+        value: "0.71"
+      - key: LLM_API_KEY
+        sync: false
+      # JSON list with the Vercel address, e.g. ["https://docsense.vercel.app"]
+      - key: CORS_ORIGINS
+        sync: false

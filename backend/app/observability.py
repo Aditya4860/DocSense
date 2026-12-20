@@ -12,13 +12,17 @@ import time
 import uuid
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from loguru import logger as loguru_logger
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 REQUEST_ID_HEADER = "X-Request-ID"
 VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+if TYPE_CHECKING:
+    from loguru import Message as LoguruMessage
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 access_logger = logging.getLogger("app.access")
@@ -28,9 +32,11 @@ TEXT_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 # Attributes every LogRecord has; anything else came in through `extra=` and is logged as a field.
 # uvicorn's color_message repeats the message with ANSI codes.
 RECORD_ATTRS = frozenset(vars(logging.makeLogRecord({}))) | {"message", "asctime", "color_message"}
-# Model libraries attach their own stderr handlers when imported (transformers also stops
-# propagation), which would print their warnings a second time, unformatted.
-LIBRARY_LOGGERS = ("huggingface_hub", "transformers", "sentence_transformers")
+# Model libraries attach their own stderr handlers when imported, which would print their
+# warnings a second time, unformatted.
+LIBRARY_LOGGERS = ("huggingface_hub",)
+# fastembed logs through loguru; its records are forwarded to this stdlib logger.
+FASTEMBED_LOGGER = "fastembed"
 
 
 class JsonFormatter(logging.Formatter):
@@ -61,12 +67,19 @@ def configure_logging(level: str, json_lines: bool) -> None:
     logging.getLogger("uvicorn.access").disabled = True
 
 
+def forward_loguru(message: "LoguruMessage") -> None:
+    record = message.record
+    logging.getLogger(FASTEMBED_LOGGER).log(record["level"].no, record["message"])
+
+
 def adopt_library_loggers() -> None:
     """Call once the model libraries are imported: their records then reach only our handler."""
     for name in LIBRARY_LOGGERS:
         logger = logging.getLogger(name)
         logger.handlers.clear()
         logger.propagate = True
+    loguru_logger.remove()
+    loguru_logger.add(forward_loguru, level="WARNING", format="{message}")
 
 
 def incoming_request_id(scope: Scope) -> str | None:

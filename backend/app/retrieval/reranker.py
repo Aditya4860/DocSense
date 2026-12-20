@@ -1,12 +1,26 @@
 """Cross-encoder reranking: score (query, passage) pairs jointly, keep the best few."""
 
+import math
 from collections.abc import Sequence
 from dataclasses import replace
 from functools import lru_cache
 from typing import Protocol
 
+from fastembed.rerank.cross_encoder import TextCrossEncoder
+
 from app.config import get_settings
+from app.ingest.embedder import model_threads
 from app.retrieval.vector import Candidate
+
+BATCH_SIZE = 16
+
+
+def sigmoid(x: float) -> float:
+    """Logistic function, written so that large negative logits cannot overflow."""
+    if x >= 0:
+        return 1 / (1 + math.exp(-x))
+    z = math.exp(x)
+    return z / (1 + z)
 
 
 class Reranker(Protocol):
@@ -16,18 +30,17 @@ class Reranker(Protocol):
 
 
 class CrossEncoderReranker:
-    def __init__(self, model_name: str) -> None:
-        from sentence_transformers import CrossEncoder
+    """The cross-encoder run with ONNX Runtime (fastembed); its logits become probabilities."""
 
-        self._model = CrossEncoder(model_name, device="cpu", max_length=512)
+    def __init__(self, model_name: str) -> None:
+        cache_dir = str(get_settings().model_cache_dir)
+        self._model = TextCrossEncoder(model_name, cache_dir=cache_dir, threads=model_threads())
 
     def score(self, query: str, texts: Sequence[str]) -> list[float]:
         if not texts:
             return []
-        scores = self._model.predict(
-            [(query, text) for text in texts], batch_size=16, show_progress_bar=False
-        )
-        return [float(score) for score in scores]
+        logits = self._model.rerank(query, list(texts), batch_size=BATCH_SIZE)
+        return [sigmoid(logit) for logit in logits]
 
 
 @lru_cache

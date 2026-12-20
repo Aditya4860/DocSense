@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
+import { ServerStatusNotice } from "@/components/server-status-notice";
 import { SiteHeader } from "@/components/site-header";
 
 import "./globals.css";
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Providers>
           <div className="flex h-dvh flex-col">
             <SiteHeader />
+            <ServerStatusNotice />
             <main className="min-h-0 flex-1">{children}</main>
           </div>
         </Providers>

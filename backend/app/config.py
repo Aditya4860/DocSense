@@ -37,6 +37,10 @@ class Settings(BaseSettings):
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     reranker_model: str = "BAAI/bge-reranker-base"
+    # ONNX model files (fastembed) are downloaded here once.
+    model_cache_dir: Path = BACKEND_DIR / ".models"
+    # CPU threads per model; 0 lets ONNX Runtime use every core. Set 1 on a fractional-CPU host.
+    model_threads: int = Field(default=0, ge=0)
 
     qdrant_url: str = ""
     qdrant_api_key: SecretStr = SecretStr("")
@@ -65,7 +69,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["json", "text"] = "json"
 
-    @field_validator("storage_dir", "samples_dir")
+    @field_validator("storage_dir", "samples_dir", "model_cache_dir")
     @classmethod
     def _anchor_relative_paths(cls, path: Path) -> Path:
         """Relative paths are taken from the backend folder, whatever the working dir."""

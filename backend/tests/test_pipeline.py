@@ -130,6 +130,6 @@ def test_warm_up_loads_the_models_the_mode_needs(
 def test_the_default_embedder_and_its_name_share_one_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(embedder, "SentenceTransformerEmbedder", lambda name: object())
+    monkeypatch.setattr(embedder, "FastEmbedEmbedder", lambda name: object())
 
     assert embedder.get_embedder() is embedder.get_embedder(get_settings().embedding_model)

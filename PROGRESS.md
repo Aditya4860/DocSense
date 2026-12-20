@@ -38,9 +38,16 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   but rbi.org.in / rbidocs.rbi.org.in block this machine. Swappable: replace backend/data/samples.
 
 ## Next up
+Deployment decided (2026-12-21): backend on Render free (user cannot use paid plans; Hugging Face
+Docker Spaces now need PRO), frontend on Vercel, no Qdrant Cloud, no Supabase. Models moved from
+sentence-transformers/PyTorch to fastembed/ONNX (identical eval numbers). `render.yaml` builds the
+image with BAKE_SAMPLES=true, BAKE_RERANKER=false and runs RETRIEVAL_MODE=hybrid. The CI job
+`render-image` checks that image within 0.1 CPU / 512 MB. Refresh the demo's dashboard data with
+`uv run python -m eval.snapshot export data/eval_snapshot.json`.
+
 All remaining items need something from the user:
-1. Deploy (Phase 5 acceptance, Phase 6 demo link): a GitHub repo, then Hugging Face, Qdrant
-   Cloud and Vercel accounts; follow README "Deploy".
+1. Deploy (Phase 5 acceptance, Phase 6 demo link): the user signs in to Render and Vercel with
+   GitHub and follows README "Deploy" (Render asks for LLM_API_KEY and CORS_ORIGINS).
 2. Docker on this machine (or CI on GitHub) for the `docker compose up` stranger check.
 3. Gemini quota (resets midnight Pacific) or a paid key: LLM-judged `hybrid` and
    `hybrid_rerank` runs, then the README table, eval screenshots, the [bracketed] resume

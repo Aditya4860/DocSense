@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from functools import lru_cache
 from typing import Protocol
 
+from fastembed import TextEmbedding
+
 from app.config import get_settings
 
 BATCH_SIZE = 32
@@ -25,26 +27,26 @@ def query_instruction(model_name: str) -> str:
     return BGE_QUERY_INSTRUCTION if "bge-" in name and "-en" in name else ""
 
 
-class SentenceTransformerEmbedder:
-    def __init__(self, model_name: str) -> None:
-        from sentence_transformers import SentenceTransformer
+def model_threads() -> int | None:
+    """Threads per ONNX model from MODEL_THREADS; None leaves the choice to ONNX Runtime."""
+    return get_settings().model_threads or None
 
-        self._model = SentenceTransformer(model_name, device="cpu")
+
+class FastEmbedEmbedder:
+    """The model run with ONNX Runtime (fastembed): same vectors as PyTorch, far less memory."""
+
+    def __init__(self, model_name: str) -> None:
+        cache_dir = str(get_settings().model_cache_dir)
+        self._model = TextEmbedding(model_name, cache_dir=cache_dir, threads=model_threads())
         self._instruction = query_instruction(model_name)
-        self._dimension = int(self._model.get_embedding_dimension() or 0)
+        self._dimension = self._model.embedding_size
 
     @property
     def dimension(self) -> int:
         return self._dimension
 
     def _encode(self, texts: Sequence[str]) -> list[list[float]]:
-        vectors = self._model.encode(
-            list(texts),
-            batch_size=BATCH_SIZE,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+        vectors = self._model.embed(list(texts), batch_size=BATCH_SIZE)
         return [[float(x) for x in row] for row in vectors]
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
@@ -62,4 +64,4 @@ def get_embedder(model_name: str = "") -> Embedder:
 @lru_cache
 def load_embedder(model_name: str) -> Embedder:
     """Cached by the resolved name, so the default and its explicit name share one model."""
-    return SentenceTransformerEmbedder(model_name)
+    return FastEmbedEmbedder(model_name)
