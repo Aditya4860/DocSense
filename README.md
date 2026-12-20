@@ -28,7 +28,7 @@ You need Docker and an LLM API key. A free [Google AI Studio](https://aistudio.g
 key works; so do Groq, OpenAI, a local Ollama, or Anthropic.
 
 ```bash
-git clone <this repository> docsense && cd docsense
+git clone https://github.com/Aditya4860/DocSense.git && cd DocSense
 cp .env.example .env
 ```
 
