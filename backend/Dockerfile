@@ -20,7 +20,6 @@ COPY --from=builder --chown=app:app /app /app
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/app/.cache/huggingface \
-    HF_HUB_DISABLE_PROGRESS_BARS=1 \
     MODEL_CACHE_DIR=/app/.models \
     STORAGE_DIR=/app/storage
 RUN mkdir -p /app/storage /app/.models /app/.cache/huggingface \
