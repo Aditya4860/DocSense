@@ -224,7 +224,8 @@ records a new baseline).
 - **The live rate limit could be dodged.** Render keeps whatever `X-Forwarded-For` a client
   sends at the front of that header, and uvicorn trusted the first entry, so a made-up header
   bought a fresh limit on every request. The limit now reads `CF-Connecting-IP`, which
-  Cloudflare (in front of Render) writes itself.
+  Cloudflare (in front of Render) writes itself and refuses from clients. Checked on the live
+  demo: forged `X-Forwarded-For`, `True-Client-IP` and `X-Real-IP` headers all still get a 429.
 - **The CI gate's own runs filled the dashboard.** The gate now deletes its run after measuring.
 - **Mobile Lighthouse performance was 81-91.** Reading the conversation id on the server let the
   chat page prerender, and the Markdown renderer loads lazily: now 94-97, and accessibility 100
@@ -303,16 +304,16 @@ be traced from the browser's network panel to the server log.
   YAML configs run from the CLI or the Evaluation page (stat cards with change vs the previous
   run, a comparison chart, run history and per-question results); a CI gate fails the build when
   retrieval hit rate drops more than 3 points.
-- Phase 5 (production polish): built, deployment pending. Per-IP rate limit on questions (429
-  with Retry-After), upload type and size checks, request ids and JSON logs, cached query
-  embeddings, models loaded at startup, interrupted ingestion resumed, `DEMO_MODE`, models baked
-  into the backend image, deploy steps above. Lighthouse on the chat page: mobile 94-97
-  performance and 100 accessibility, desktop 100 and 100.
-- Deployment target: Render (backend, free plan) and Vercel (frontend). Models moved to ONNX
-  Runtime so the backend fits 512 MB; `render.yaml`, an image with the samples and evaluation runs
-  baked in, a CI job that runs that image inside 0.1 CPU and 512 MB, and a "Starting the server"
-  notice for the free plan's wake-up.
-- Phase 6 (README): written; checks pending. Pitch, architecture diagram, design decisions, what
-  failed and what changed, limitations, run-locally steps. A fresh clone passes all tests and
-  builds and ingests the samples in 3 minutes without Docker. Still to do: the live demo link,
-  a demo GIF, and a timed `docker compose up` from a clean machine.
+- Phase 5 (production polish): done and deployed. Per-IP rate limit on questions (429 with
+  Retry-After, keyed on Cloudflare's `CF-Connecting-IP` on Render), upload type and size checks,
+  request ids and JSON logs, cached query embeddings, models loaded at startup, interrupted
+  ingestion resumed, `DEMO_MODE`, models baked into the backend image. Lighthouse on the chat
+  page: mobile 94-97 performance and 100 accessibility, desktop 100 and 100.
+- Deployment: [live demo](https://doc-sense-beryl.vercel.app), backend on Render's free plan and
+  frontend on Vercel. Models run on ONNX Runtime so the backend fits 512 MB; the image ships the
+  samples and evaluation runs; CI runs that image inside 0.1 CPU and 512 MB; the site shows a
+  "Starting the server" notice while the free plan wakes up.
+- Phase 6 (README and showcase): done. Pitch, live demo, demo GIF, architecture diagram, results,
+  design decisions, what failed and what changed, limitations, run-locally and deploy steps. CI
+  runs the quick start on a clean machine (`docker compose up --build` with an LLM in `.env`)
+  and requires a cited answer within 10 minutes: it takes about 3.

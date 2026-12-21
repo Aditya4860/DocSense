@@ -15,18 +15,20 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   gemini-3.5-flash-lite answering and judging, the other four retrieval-only because the
   free-tier daily quota ran out; Evaluation page screenshots in docs/screenshots/eval-*.png; gate
   baseline 92.0% on 30 questions, passes at 92.0%, exits 1 at 4.0% with the reranker sort reversed)
-- [ ] Phase 5: Production polish (all built and checked locally except the deployment itself:
-  429 after RATE_LIMIT verified live; demo mode blocks upload/delete (403) and hides them in the
-  UI; X-Request-ID echoed and JSON access lines logged; Lighthouse chat page mobile 94-97 perf /
-  100 a11y over three runs, desktop 100/100. Not done: deploy (needs the user's Hugging Face,
-  Qdrant Cloud and Vercel accounts and a GitHub repo); Docker images not built locally (no
-  Docker here), CI builds them once the repo is on GitHub)
-- [ ] Phase 6: README and showcase (README written: pitch, screenshots, run-locally steps,
-  Mermaid architecture diagram (rendered and checked), design decisions, what failed and what
-  changed, limitations; resume bullets in docs/resume-bullets.md. Fresh clone: 159 tests pass,
-  frontend lint/tsc/build pass, samples ingest in 175 s, no-key chat shows "No LLM is
-  configured". Not done: live demo link (deploy), demo GIF (needs LLM quota), timed
-  `docker compose up` from a clean machine (no Docker here))
+- [x] Phase 5: Production polish (deployed 2026-12-21: backend on Render free, frontend on Vercel,
+  https://doc-sense-beryl.vercel.app. Live demo answered sample questions with citations in a
+  browser walkthrough (answer in 1.3 s, citation opens the PDF page, 6 documents, eval charts,
+  390px without overflow, no console errors); rate limit 10/minute returns 429 on the 11th
+  question live, and forged X-Forwarded-For / True-Client-IP / X-Real-IP headers no longer reset
+  it (CLIENT_IP_HEADER=CF-Connecting-IP; Cloudflare answers 403 to a client-sent
+  CF-Connecting-IP); demo mode blocks uploads (403). Lighthouse chat page mobile 94-97 perf /
+  100 a11y, desktop 100/100)
+- [x] Phase 6: README and showcase (README with live demo link, demo GIF, results table,
+  architecture diagram, design decisions, what failed and what changed, limitations, run-locally
+  and deploy steps; resume bullets with real numbers. Stranger check automated in CI (`docker`
+  job, .github/ci/compose_quickstart.sh): a clean runner writes an LLM into .env (a stand-in
+  OpenAI-compatible server), runs `docker compose up --build`, waits for the six samples and
+  gets an answer citing [1] in 185 s, limit 600 s)
 
 ## Environment notes
 - Windows dev machine, no Docker installed: run Qdrant embedded (`QDRANT_URL` empty) for local checks.
@@ -38,20 +40,24 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
   but rbi.org.in / rbidocs.rbi.org.in block this machine. Swappable: replace backend/data/samples.
 
 ## Next up
-Deployment decided (2026-12-21): backend on Render free (user cannot use paid plans; Hugging Face
-Docker Spaces now need PRO), frontend on Vercel, no Qdrant Cloud, no Supabase. Models moved from
+All phases pass. Optional follow-ups:
+1. LLM-judged runs of `hybrid` and `hybrid_rerank` (Groq free tier: 100 requests/day per model,
+   so a full 119-question run doesn't fit in a day; run a subset or spread it over days), then
+   the README table and the [bracketed] resume bullet.
+2. Tesseract on this machine (`winget install --id UB-Mannheim.TesseractOCR`, the user's call)
+   so the real-OCR test stops skipping.
+3. Guardrail false refusal seen 2026-12-21 in hybrid_rerank mode: "What is the minimum length for
+   a password used on its own?" was declined (max rerank score under 0.2) while "What is the
+   minimum password length?" is answered. Worth a look at the threshold or query rewriting.
+
+Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
+cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel
+(https://doc-sense-beryl.vercel.app), no Qdrant Cloud, no Supabase. Models moved from
 sentence-transformers/PyTorch to fastembed/ONNX (identical eval numbers). `render.yaml` builds the
 image with BAKE_SAMPLES=true, BAKE_RERANKER=false and runs RETRIEVAL_MODE=hybrid. The CI job
 `render-image` checks that image within 0.1 CPU / 512 MB. Refresh the demo's dashboard data with
-`uv run python -m eval.snapshot export data/eval_snapshot.json`.
-
-All remaining items need something from the user:
-1. Deploy (Phase 5 acceptance, Phase 6 demo link): the user signs in to Render and Vercel with
-   GitHub and follows README "Deploy" (Render asks for LLM_API_KEY and CORS_ORIGINS).
-2. Docker on this machine (or CI on GitHub) for the `docker compose up` stranger check.
-3. Gemini quota (resets midnight Pacific) or a paid key: LLM-judged `hybrid` and
-   `hybrid_rerank` runs, then the README table, eval screenshots, the [bracketed] resume
-   bullets, and a demo GIF (record the chat answering a sample question with Playwright).
+`uv run python -m eval.snapshot export data/eval_snapshot.json`. Render secrets (LLM_API_KEY,
+CORS_ORIGINS) live in the Render dashboard; CORS_ORIGINS holds the Vercel address.
 
 Phase 5 notes:
 - Reranker speed: dynamic int8 quantization tried and dropped (14% faster, reordered results).

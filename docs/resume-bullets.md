@@ -1,8 +1,7 @@
 # Resume bullets
 
 Numbers come from the evaluation runs in the README (119-question test set over six NIST PDFs).
-Pick three or four; update the bracketed ones once the hybrid configs have LLM-judged runs and the
-demo is deployed.
+Pick three or four; update the bracketed one once the hybrid configs have LLM-judged runs.
 
 - Built DocSense, a RAG system over PDFs (FastAPI, Qdrant, Next.js) that answers with page-level
   citations and opens the cited page with the passage highlighted.
@@ -19,5 +18,7 @@ demo is deployed.
 - Shipped production features: per-IP rate limiting, request ids with structured JSON logs,
   model warm-up, a provider-agnostic LLM layer (Gemini, Groq, OpenAI, Ollama, Anthropic),
   non-root multi-stage Docker images; Lighthouse 94-97 performance and 100 accessibility on mobile.
-- [Deployed a public demo on Hugging Face Spaces, Qdrant Cloud and Vercel: <link>]
+- Deployed a free public demo (Render, Vercel) by moving both models from PyTorch to ONNX
+  Runtime, so the backend fits 512 MB and 0.1 CPU with identical retrieval scores; CI runs the
+  exact image under those limits. https://doc-sense-beryl.vercel.app
 - [Answer correctness X% and faithfulness Y% for the hybrid + rerank config, LLM-judged]
