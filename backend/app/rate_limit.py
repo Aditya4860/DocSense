@@ -1,7 +1,7 @@
 """Per-client-IP rate limit on asking questions (RATE_LIMIT, e.g. "20/minute").
 
-Counts live in process memory, which suits a single-instance demo. Behind a proxy, set
-FORWARDED_ALLOW_IPS so uvicorn takes the client address from X-Forwarded-For.
+Counts live in process memory, which suits a single-instance demo. Clients are told apart by
+`client_address` (see CLIENT_IP_HEADER for running behind a proxy).
 """
 
 from collections.abc import Callable
@@ -11,11 +11,16 @@ from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from limits import parse
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 
+from app.client_ip import client_address
 from app.config import get_settings
 
-limiter = Limiter(key_func=get_remote_address)
+
+def client_key(request: Request) -> str:
+    return client_address(request.scope) or "unknown"
+
+
+limiter = Limiter(key_func=client_key)
 
 P = ParamSpec("P")
 R = TypeVar("R")

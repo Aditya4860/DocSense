@@ -149,6 +149,22 @@ def test_questions_beyond_the_rate_limit_get_429(
     assert client.get("/conversations").status_code == 200, "only asking is limited"
 
 
+def test_behind_cloudflare_a_forged_forwarding_header_does_not_reset_the_limit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RATE_LIMIT", "2/minute")
+    monkeypatch.setenv("CLIENT_IP_HEADER", "CF-Connecting-IP")
+    get_settings.cache_clear()
+    visitor = {"CF-Connecting-IP": "198.51.100.1"}
+    for _ in range(2):
+        assert client.post("/chat", json={"question": QUESTION}, headers=visitor).status_code == 200
+
+    forged = visitor | {"X-Forwarded-For": "203.0.113.7"}
+    assert client.post("/chat", json={"question": QUESTION}, headers=forged).status_code == 429
+    other = {"CF-Connecting-IP": "198.51.100.2"}
+    assert client.post("/chat", json={"question": QUESTION}, headers=other).status_code == 200
+
+
 def test_an_unreadable_rate_limit_is_rejected_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RATE_LIMIT", "20 a minute")
     get_settings.cache_clear()

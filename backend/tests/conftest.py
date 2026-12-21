@@ -30,6 +30,7 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv("WARM_MODELS", "false")
     monkeypatch.setenv("LOAD_SAMPLES_ON_STARTUP", "false")
     monkeypatch.setenv("RATE_LIMIT", "1000/minute")
+    monkeypatch.setenv("CLIENT_IP_HEADER", "")
     reset_caches()
     yield
     reset_caches()

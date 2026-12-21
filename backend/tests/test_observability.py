@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from loguru import logger as loguru_logger
 
+from app.config import get_settings
 from app.observability import JsonFormatter, adopt_library_loggers, request_id_var
 
 
@@ -65,6 +66,17 @@ def test_one_access_line_per_request(client: TestClient, caplog: pytest.LogCaptu
     assert record.__dict__["method"] == "GET"
     assert record.__dict__["duration_ms"] >= 0
     assert response.headers["X-Request-ID"]
+
+
+def test_the_access_line_records_the_visitor_address(
+    client: TestClient, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLIENT_IP_HEADER", "CF-Connecting-IP")
+    get_settings.cache_clear()
+    with caplog.at_level(logging.INFO, logger="app.access"):
+        client.get("/health/live", headers={"CF-Connecting-IP": "198.51.100.1"})
+    [record] = [r for r in caplog.records if r.name == "app.access"]
+    assert record.__dict__["client_ip"] == "198.51.100.1"
 
 
 def test_library_loggers_are_routed_through_ours(monkeypatch: pytest.MonkeyPatch) -> None:

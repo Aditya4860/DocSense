@@ -3,7 +3,8 @@
 Ask questions about your PDFs and get answers that cite the exact page, with retrieval and
 answer quality measured on a 119-question test set instead of assumed.
 
-**Live demo:** not deployed yet; the steps are under [Deploy](#deploy).
+**Live demo:** [doc-sense-beryl.vercel.app](https://doc-sense-beryl.vercel.app) (free hosting: after
+15 quiet minutes the server sleeps, and the next visit takes about a minute to wake it).
 
 ![Asking a question: the answer streams in with citation chips, and a chip opens the PDF at the cited page](docs/demo.gif)
 
@@ -206,7 +207,7 @@ records a new baseline).
   of the words inside its box.
 - **Reranking takes ~7 s on a laptop CPU.** Dynamic int8 quantization was 14% faster but changed
   the order of the top results, so it was dropped. Scoring 10 candidates instead of 20 is 43%
-  faster for 3 points of hit rate; it is a setting (`RERANK_POOL`) and the deploy uses it.
+  faster for 3 points of hit rate; it is a setting (`RERANK_POOL`).
 - **A stalled LLM provider held the answer stream for 3 minutes** (60 s timeout, 3 attempts).
   Now 30 s and one retry, both configurable, then a clear error in the chat.
 - **The LLM-drafted test set had mistakes.** Some questions had answers on several pages, or
@@ -220,6 +221,10 @@ records a new baseline).
   (cosine 1.0000 against PyTorch) and reranker scores (within 1e-7), the same hit rate and MRR
   in a full re-run, no PyTorch in the image. The demo leaves out the reranker and ships its index
   inside the image.
+- **The live rate limit could be dodged.** Render keeps whatever `X-Forwarded-For` a client
+  sends at the front of that header, and uvicorn trusted the first entry, so a made-up header
+  bought a fresh limit on every request. The limit now reads `CF-Connecting-IP`, which
+  Cloudflare (in front of Render) writes itself.
 - **The CI gate's own runs filled the dashboard.** The gate now deletes its run after measuring.
 - **Mobile Lighthouse performance was 81-91.** Reading the conversation id on the server let the
   chat page prerender, and the Markdown renderer loads lazily: now 94-97, and accessibility 100
@@ -267,8 +272,9 @@ CI builds this exact image and runs it inside 0.1 CPU and 512 MB before anything
 3. Put the Vercel address into `CORS_ORIGINS` on Render if you used a placeholder.
 
 A sleeping service takes about a minute to wake; the site shows a "Starting the server" notice
-meanwhile. `FORWARDED_ALLOW_IPS=*` (set by the Blueprint) makes the per-IP rate limit use the
-visitor's address from Render's proxy instead of the proxy's own.
+meanwhile. The Blueprint sets `CLIENT_IP_HEADER=CF-Connecting-IP`: Render runs behind Cloudflare,
+which writes the visitor's address into that header, so the per-IP rate limit counts visitors
+rather than Render's proxies, and a made-up `X-Forwarded-For` doesn't reset it.
 
 Every response carries an `X-Request-ID` (the caller's, if it sends a well-formed one), and the
 backend logs one JSON object per line, each with the request id, so a slow or failed answer can

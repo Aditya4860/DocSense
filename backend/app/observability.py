@@ -18,6 +18,8 @@ from loguru import logger as loguru_logger
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.client_ip import client_address
+
 REQUEST_ID_HEADER = "X-Request-ID"
 VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
@@ -125,7 +127,6 @@ class RequestContextMiddleware:
 
 
 def log_request(scope: Scope, status_code: int, seconds: float) -> None:
-    client = scope.get("client")
     access_logger.info(
         "%s %s %s",
         scope["method"],
@@ -136,6 +137,6 @@ def log_request(scope: Scope, status_code: int, seconds: float) -> None:
             "path": scope["path"],
             "status": status_code,
             "duration_ms": round(seconds * 1000, 1),
-            "client_ip": client[0] if client else None,
+            "client_ip": client_address(scope),
         },
     )
