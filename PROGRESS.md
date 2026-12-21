@@ -41,9 +41,14 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
 
 ## Next up
 All phases pass. Optional follow-ups:
-1. LLM-judged runs of `hybrid` and `hybrid_rerank` (Groq free tier: 100 requests/day per model,
-   so a full 119-question run doesn't fit in a day; run a subset or spread it over days), then
-   the README table and the [bracketed] resume bullet.
+1. Done 2026-12-21: LLM-judged runs of `hybrid` and `hybrid_rerank` on a 40-question subset
+   (`--limit 40`, JUDGE_MODEL=qwen/qwen3.8-27b, gpt-oss-120b answering, EVAL_CONCURRENCY=2,
+   EVAL_REQUEST_INTERVAL=20; ~25 min each). Runs 39ad272e... (hybrid_rerank: correctness 93.9%,
+   faithfulness 97.0%, refusal 100%) and 8659592a... (hybrid: 83.3%, 95.2%, 95.0%), added to
+   data/eval_snapshot.json so the demo dashboard shows them. They used ~75 of gpt-oss-120b's 100
+   daily requests, which the live demo shares (the allowance refills ~1 request per 14 min).
+   A full 119-question judged run, or a `vector` run with the same models for a like-for-like
+   comparison, would need several days of quota.
 2. Tesseract on this machine (`winget install --id UB-Mannheim.TesseractOCR`, the user's call)
    so the real-OCR test stops skipping.
 3. Guardrail false refusal seen 2026-12-21 in hybrid_rerank mode: "What is the minimum length for

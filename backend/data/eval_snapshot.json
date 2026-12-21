@@ -33050,6 +33050,3756 @@
      "latency_ms": 22
     }
    ]
+  },
+  {
+   "error": null,
+   "config_name": "hybrid_rerank",
+   "config": {
+    "name": "hybrid_rerank",
+    "label": "Hybrid + rerank",
+    "description": "Hybrid search, top 20 reranked by a cross-encoder (the app's default)",
+    "chunk_size": 512,
+    "chunk_overlap": 64,
+    "retrieval_mode": "hybrid_rerank",
+    "top_k": 5,
+    "rerank_pool": 20,
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "llm": "openai/gpt-oss-120b",
+    "judge": "qwen/qwen3.8-27b"
+   },
+   "completed_count": 40,
+   "metrics": {
+    "hit_rate": 0.9696969696969697,
+    "mrr": 0.8636363636363636,
+    "refusal_accuracy": 1.0,
+    "faithfulness": 0.9696969696969697,
+    "correctness": 0.9393939393939394,
+    "latency_p50_ms": 6609.5,
+    "latency_p95_ms": 9576.749999999996,
+    "cost_per_question": 0.0008183165000000001
+   },
+   "finished_at": "2026-12-21T11:43:00.562307Z",
+   "status": "done",
+   "id": "39ad272e9b3d455a8017593a326001d4",
+   "question_count": 40,
+   "created_at": "2026-12-21T11:18:44.522482Z",
+   "results": [
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2175,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 162,
+     "question_id": "q001",
+     "refused": false,
+     "cost": 0.0008327699999999999,
+     "question": "What factors should be considered when identifying intended purposes according to action MP-1.1-001 in the NIST AI Generative AI profile?",
+     "answer": "When identifying intended purposes, consider:\n\n- Whether the AI system will be used **internally or externally**.  \n- The **scope of application**, i.e., a narrow versus a broad use case.  \n- The extent of **fine\u2011tuning** applied to the model.  \n- The **varieties of data sources** involved, such as grounding data or retrieval\u2011augmented generation.  \n\nThese factors are outlined in action\u202fMP\u20111.1\u2011001 of the NIST AI Generative AI profile[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 26,
+     "judge_note": "The system's answer accurately lists all four factors (internal vs. external use, narrow vs. broad scope, fine-tuning, and varieties of data sources including grounding and retrieval-augmented generation) exactly as stated in source [1] and matching the reference answer.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 26,
+       "score": 0.9991
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 21,
+       "score": 0.9255
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 30,
+       "score": 0.8046
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 31,
+       "score": 0.4371
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 5,
+       "score": 0.3518
+      }
+     ],
+     "latency_ms": 10636
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2651,
+     "reciprocal_rank": 0.3333333333333333,
+     "output_tokens": 155,
+     "question_id": "q003",
+     "refused": false,
+     "cost": 0.00098488,
+     "question": "What are the three types of online resources that supplement the NIST Cybersecurity Framework (CSF) 2.0?",
+     "answer": "The NIST CSF\u202f2.0 is supplemented by three kinds of online resources:\n\n1. **Informative References** \u2013 mappings that link CSF outcomes to standards, guidelines, regulations, and other content.  \n2. **Implementation Examples** \u2013 notional, action\u2011oriented steps that illustrate how to achieve Subcategory outcomes.  \n3. **Quick\u2011Start Guides (QSGs)** \u2013 brief, audience\u2011specific documents that distill portions of the CSF into \u201cfirst\u2011step\u201d actions.  \n\nThese three resource types are described in the framework documentation[3].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_csf_2_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 14,
+     "judge_note": "The system's answer correctly identifies all three types (Informative References, Implementation Examples, and Quick-Start Guides) matching the reference, and each description is directly supported by source [3].",
+     "retrieved": [
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 2,
+       "score": 0.9999
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 5,
+       "score": 0.9998
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 14,
+       "score": 0.9998
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 6,
+       "score": 0.9992
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 7,
+       "score": 0.9971
+      }
+     ],
+     "latency_ms": 6053
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": false,
+     "input_tokens": 2517,
+     "reciprocal_rank": 0.0,
+     "output_tokens": 142,
+     "question_id": "q006",
+     "refused": false,
+     "cost": 0.00093143,
+     "question": "According to NIST SP 800-63B, what specific data elements must be stored alongside each subscriber's password?",
+     "answer": "The verifier must store, for every password (lookup secret):\n\n* The **salt value** (at least 32\u202fbits, randomly chosen)  \n* The **resulting password hash** produced with the salted, iterated hashing scheme  \n\nBoth the salt and its corresponding hash are required to be stored together for each subscriber\u2019s password\u202f[2].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 27,
+     "judge_note": "The system correctly identifies the salt value and hash as required (SHALL) storage elements, but omits the reference answer's key fact that a reference to the password hashing scheme used (including the cost factor) SHOULD also be stored.",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 100,
+       "score": 0.9915
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 29,
+       "score": 0.9834
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 70,
+       "score": 0.9802
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 39,
+       "score": 0.9776
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 24,
+       "score": 0.9766
+      }
+     ],
+     "latency_ms": 7683
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2670,
+     "reciprocal_rank": 0.3333333333333333,
+     "output_tokens": 95,
+     "question_id": "q009",
+     "refused": false,
+     "cost": 0.00094855,
+     "question": "What role do practitioners play in the context of the NIST Cybersecurity Framework (CSF) 2.0?",
+     "answer": "Practitioners are responsible for\u202fimplementing the target cybersecurity state and measuring how operational risk changes.\u202fThey carry out and monitor specific cybersecurity activities, apply controls, and provide managers and executives with information such as key performance and risk indicators so the organization can understand its cybersecurity posture, make informed decisions, and adjust its risk strategy as needed[3].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_csf_2_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 16,
+     "judge_note": "The system's answer captures most key facts but omits 'plan' from 'plan, carry out, and monitor specific cybersecurity activities,' making it slightly incomplete; all claims are well-supported by source [3].",
+     "retrieved": [
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 2,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 5,
+       "score": 0.9995
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 16,
+       "score": 0.9995
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 6,
+       "score": 0.9988
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 22,
+       "score": 0.9975
+      }
+     ],
+     "latency_ms": 7256
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 1790,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 118,
+     "question_id": "q015",
+     "refused": false,
+     "cost": 0.00067448,
+     "question": "How is red-teaming defined in the context of testing AI systems?",
+     "answer": "Red\u2011teaming is described as a structured testing exercise that probes an AI system to uncover flaws and vulnerabilities\u2014such as inaccurate, harmful, or discriminatory outputs\u2014typically carried out in a controlled environment and in collaboration with the system\u2019s developers[2]. It can be performed before or after a model is released and aims to identify potential adverse behaviors, how they might occur, and to stress\u2011test safeguards[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 53,
+     "judge_note": "The system's answer includes all key facts from the reference (structured testing exercise, probing for flaws/vulnerabilities, inaccurate/harmful/discriminatory outputs, controlled environment, collaboration with developers) and adds accurate supplementary details from source [1] about timing and stress-testing safeguards, all fully supported by the retrieved sources.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 54,
+       "score": 0.9912
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 53,
+       "score": 0.9853
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 31,
+       "score": 0.7008
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 56,
+       "score": 0.4198
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 33,
+       "score": 0.3503
+      }
+     ],
+     "latency_ms": 7363
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2641,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 68,
+     "question_id": "q012",
+     "refused": false,
+     "cost": 0.0009198100000000001,
+     "question": "What was the previous name of the Cybersecurity Framework before version 2.0?",
+     "answer": "The framework was previously named the **\u201cFramework for Improving Critical Infrastructure Cybersecurity.\u201d**[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_csf_2_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 2,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which explicitly states the previous name.",
+     "retrieved": [
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 2,
+       "score": 0.9806
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 6,
+       "score": 0.8734
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 7,
+       "score": 0.6864
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 5,
+       "score": 0.5628
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 24,
+       "score": 0.4472
+      }
+     ],
+     "latency_ms": 6526
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 3007,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 81,
+     "question_id": "q018",
+     "refused": false,
+     "cost": 0.0010498200000000001,
+     "question": "According to the SSDF, what are some examples of internal sources from which security requirements can be collected?",
+     "answer": "- The organization\u2019s\u202fpolicies\u202f[1][2]  \n- The organization\u2019s\u202fbusiness objectives\u202f[1][2]  \n- The organization\u2019s\u202frisk\u2011management strategy\u202f[1][2]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 14,
+     "judge_note": "The system's answer lists all three internal sources (policies, business objectives, risk management strategy) exactly as stated in the reference, and each is directly supported by the retrieved sources [1] and [2].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 14,
+       "score": 0.9933
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 14,
+       "score": 0.8924
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 12,
+       "score": 0.7365
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 15,
+       "score": 0.6501
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 20,
+       "score": 0.5728
+      }
+     ],
+     "latency_ms": 7694
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2247,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 55,
+     "question_id": "q022",
+     "refused": false,
+     "cost": 0.0007805599999999999,
+     "question": "During which phases of the AI lifecycle are AI Design tasks performed according to Appendix A of the NIST AI RMF?",
+     "answer": "AI Design tasks are carried out during the **Application Context** and **Data and Input** phases of the AI lifecycle[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 40,
+     "judge_note": "The system's answer correctly identifies both the Application Context and Data and Input phases, matching the reference answer exactly, and this is directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 40,
+       "score": 0.9999
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 14,
+       "score": 0.9988
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 16,
+       "score": 0.9978
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 5,
+       "score": 0.9946
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 45,
+       "score": 0.994
+      }
+     ],
+     "latency_ms": 7226
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2336,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 117,
+     "question_id": "q025",
+     "refused": false,
+     "cost": 0.00085395,
+     "question": "What are some recommended mitigations against the threat of unauthorized key use or loss of control when using syncable authenticators according to NIST SP 800-63B?",
+     "answer": "- Enforce enterprise device\u2011management features or managed profiles that prevent synced keys from being shared\u202f[1]  \n- Provide mechanisms that let users view their keys, see key status, and know whether/where keys have been shared\u202f[1]  \n- Educate users about the risks of unauthorized key use through existing awareness and training programs\u202f[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 107,
+     "judge_note": "The system's answer accurately lists all three mitigations from the reference (enterprise device management, user visibility into keys/statuses, and user education), and each claim is directly supported by Table 5 in source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 107,
+       "score": 0.9992
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 75,
+       "score": 0.9977
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 74,
+       "score": 0.995
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 38,
+       "score": 0.9944
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 109,
+       "score": 0.9944
+      }
+     ],
+     "latency_ms": 6519
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2609,
+     "reciprocal_rank": 0.3333333333333333,
+     "output_tokens": 98,
+     "question_id": "q029",
+     "refused": false,
+     "cost": 0.00093055,
+     "question": "What is the primary focus of the SSDF practices described in the NIST SP 800-218 document?",
+     "answer": "The SSDF\u2019s practices are centered on **the desired security outcomes**\u2014what the organization needs to achieve in terms of secure software development\u2014rather than prescribing specific tools, techniques, or mechanisms to reach those outcomes[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 10,
+     "judge_note": "The system's answer accurately captures the reference's key point that the SSDF focuses on outcomes rather than prescribing implementation methods, and this is directly supported by source [1] which states 'The focus is on the outcomes of the practices rather than on the tools, techniques, and mechanisms to do so.'",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 4,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 10,
+       "score": 0.9993
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 12,
+       "score": 0.999
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 13,
+       "score": 0.9989
+      }
+     ],
+     "latency_ms": 6041
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2960,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 69,
+     "question_id": "q032",
+     "refused": false,
+     "cost": 0.00102579,
+     "question": "According to the SSDF, what is considered key for improving both software security and development efficiency?",
+     "answer": "Addressing security requirements and risks during software design\u2014i.e., \u201csecure by design\u201d\u2014is identified as key for improving both software security and development efficiency[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 20,
+     "judge_note": "The system's answer accurately states that addressing security requirements and risks during software design (secure by design) is key for improving both software security and development efficiency, which matches the reference answer and is directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 20,
+       "score": 0.9955
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 20,
+       "score": 0.8761
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 12,
+       "score": 0.7853
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 4,
+       "score": 0.7385
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 17,
+       "score": 0.6974
+      }
+     ],
+     "latency_ms": 6490
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2201,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 80,
+     "question_id": "q035",
+     "refused": false,
+     "cost": 0.00078313,
+     "question": "What specialized AI systems can augment chemical and biological design capabilities beyond text-based LLMs?",
+     "answer": "Chemical and biological design tools (often abbreviated\u202fBDTs) are highly specialized AI systems trained on scientific data that can enhance design capabilities in chemistry and biology beyond what text\u2011only large language models can provide[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 9,
+     "judge_note": "The system's answer accurately captures all key facts from the reference (BDTs, specialized AI systems, trained on scientific data, augment design capabilities beyond text-based LLMs), and the claim is directly supported by source [1], with only a negligible modality shift from 'may' to 'can'.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 9,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 9,
+       "score": 0.6768
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 8,
+       "score": 0.3939
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 10,
+       "score": 0.1101
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 12,
+       "score": 0.0744
+      }
+     ],
+     "latency_ms": 6364
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2879,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 75,
+     "question_id": "q038",
+     "refused": false,
+     "cost": 0.00100332,
+     "question": "According to the SSDF practices for reviewing software, what is an example of recording lessons learned from root cause analysis?",
+     "answer": "An example is to **record lessons learned from root\u2011cause analysis in a wiki that developers can access and search**[1][4]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 27,
+     "judge_note": "The system's answer exactly matches the reference answer, and the claim is directly supported by source [1] which states 'Record lessons learned through root cause analysis in a wiki that developers can access and search.'",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 27,
+       "score": 0.9984
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 27,
+       "score": 0.9957
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 27,
+       "score": 0.9944
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 24,
+       "score": 0.9589
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 4,
+       "score": 0.9195
+      }
+     ],
+     "latency_ms": 6460
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2354,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 101,
+     "question_id": "q041",
+     "refused": false,
+     "cost": 0.0008485300000000001,
+     "question": "According to the NIST AI Generative Profile, what suggested action corresponds to Action ID MP-4.1-001?",
+     "answer": "**Suggested Action for MP\u20114.1\u2011001:**  \nConduct periodic monitoring of AI\u2011generated content for privacy risks; address any possible instances of personally identifiable information (PII) or sensitive data exposure.[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 30,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which lists MP-4.1-001 with the identical suggested action text.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 30,
+       "score": 0.9774
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 17,
+       "score": 0.449
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 32,
+       "score": 0.0957
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.0796
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 3,
+       "score": 0.0669
+      }
+     ],
+     "latency_ms": 5934
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2249,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 145,
+     "question_id": "q044",
+     "refused": false,
+     "cost": 0.0008451200000000001,
+     "question": "Why does NIST SP 800-63B advise against making password blocklists excessively large or comprehensive?",
+     "answer": "NIST notes that a blocklist\u2019s purpose is to stop the most common, easily\u2011guessed passwords before throttling limits take effect. Making the list \u201cexcessively large or comprehensive\u201d adds little extra protection because online guessing attacks are already limited by rate\u2011limiting, so additional entries provide minimal incremental security.\u202fAt the same time, an overly large blocklist can frustrate users who try to choose memorable passwords that happen to appear on the list.\u202f[1][2]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 100,
+     "judge_note": "The system's answer captures both key facts from the reference (primary purpose of preventing common passwords from being guessed before throttling, and user frustration with overly large blocklists) and adds a supported detail about minimal incremental security benefit, all of which are directly backed by sources [1] and [2].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 100,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 26,
+       "score": 0.9968
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 83,
+       "score": 0.9685
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 91,
+       "score": 0.9535
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 99,
+       "score": 0.8947
+      }
+     ],
+     "latency_ms": 6249
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2349,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 93,
+     "question_id": "q047",
+     "refused": false,
+     "cost": 0.0008412000000000001,
+     "question": "In NIST SP 800-61r3, do recommendations made for a CSF Function or Category also apply to its Subcategories?",
+     "answer": "Yes.\u202fThe publication states that recommendations, considerations, and notes made at a higher level of the CSF (Function or Category) also apply to their component elements (Categories or Subcategories)[2][4]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 18,
+     "judge_note": "The system's answer correctly states 'Yes' and accurately quotes the relevant passage from the document, which is directly supported by sources [2] and [4].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 9,
+       "score": 0.9999
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 18,
+       "score": 0.9995
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 13,
+       "score": 0.9991
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 18,
+       "score": 0.9986
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 14,
+       "score": 0.9985
+      }
+     ],
+     "latency_ms": 6557
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2524,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 101,
+     "question_id": "q051",
+     "refused": false,
+     "cost": 0.0009046300000000001,
+     "question": "According to the SSDF practices, what is an example of an action to take when providing role-based training for personnel with secure development responsibilities under PO.2.2?",
+     "answer": "An example action is to **create a training plan for each role**\u202f\u2014\u202fi.e., develop a specific plan that outlines the role\u2011based training to be delivered to personnel with secure\u2011development responsibilities[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 15,
+     "judge_note": "The system's answer correctly identifies 'create a training plan for each role' as an example action under PO.2.2, which is explicitly listed in source [1] and matches the reference answer.",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 15,
+       "score": 0.9976
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 16,
+       "score": 0.8199
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 11,
+       "score": 0.732
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 4,
+       "score": 0.6971
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 13,
+       "score": 0.6508
+      }
+     ],
+     "latency_ms": 7108
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2891,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 64,
+     "question_id": "q054",
+     "refused": false,
+     "cost": 0.0009994700000000001,
+     "question": "According to NIST SP 800-61r3, what should each cybersecurity plan identify so it can be carried out successfully?",
+     "answer": "Each cybersecurity plan should identify the resources and management support needed to carry it out successfully[5].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 28,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [5], which states 'R4: Each cybersecurity plan should identify the resources and management support needed to carry it out successfully.'",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 28,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 45,
+       "score": 0.9984
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 9,
+       "score": 0.9975
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 11,
+       "score": 0.997
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 28,
+       "score": 0.9968
+      }
+     ],
+     "latency_ms": 7162
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2528,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 168,
+     "question_id": "q057",
+     "refused": false,
+     "cost": 0.00095352,
+     "question": "According to the NIST AI RMF, what role does the GOVERN function play in the overall AI risk management process?",
+     "answer": "The GOVERN function is a **cross\u2011cutting, continuous layer** that is woven throughout the entire AI risk\u2011management process. It establishes and maintains the organization\u2019s governance structures\u2014policies, procedures, accountability mechanisms, and cultural norms\u2014that guide how AI risks are identified, measured, and managed over the system\u2019s lifespan\u202f[1]. By linking technical risk\u2011management activities to senior leadership\u2019s risk tolerance, organizational values, and legal/regulatory requirements, GOVERN creates the transparent, accountable framework that enables the other functions (MAP, MEASURE, MANAGE) to operate effectively\u202f[5].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 27,
+     "judge_note": "The system's answer captures the cross-cutting nature, enabling role, and continual attention over the system's lifespan, but omits the reference's explicit mention of 'the organization's hierarchy' as a dimension requiring continual attention.",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 27,
+       "score": 0.9986
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 8,
+       "score": 0.998
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 28,
+       "score": 0.9979
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 46,
+       "score": 0.9961
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 26,
+       "score": 0.9949
+      }
+     ],
+     "latency_ms": 7442
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2800,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 86,
+     "question_id": "q064",
+     "refused": false,
+     "cost": 0.0009850599999999998,
+     "question": "According to the crosswalk in NIST SP 800-218 SSDF, which SSDF practices and tasks correspond to EO 14028 Subsection 4e(i)(C)?",
+     "answer": "- **EO\u202f14028 Subsection\u202f4e(i)(C)** maps to the following SSDF elements: **PO.5.1** and **PO.5.2**[3]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 33,
+     "judge_note": "The system's answer correctly identifies PO.5.1 and PO.5.2 as the SSDF practices corresponding to EO 14028 Subsection 4e(i)(C), which is directly supported by the table in source [3].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 18,
+       "score": 0.9997
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 33,
+       "score": 0.9994
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 33,
+       "score": 0.9975
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 16,
+       "score": 0.9963
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 4,
+       "score": 0.9886
+      }
+     ],
+     "latency_ms": 6350
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2062,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 130,
+     "question_id": "q061",
+     "refused": false,
+     "cost": 0.0007727599999999999,
+     "question": "How is a 'dual-use foundation model' defined by Executive Order 14110 in the context of the NIST Generative AI profile?",
+     "answer": "A \u201cdual\u2011use foundation model\u201d is defined in Executive Order\u202f14110 as **an AI model that is trained on broad data, generally uses self\u2011supervision, contains at least tens of billions of parameters, and is applicable across a wide range of contexts**[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 5,
+     "judge_note": "The system's answer matches the reference answer exactly in all key facts and is directly supported by source [1], which quotes the EO 14110 definition verbatim.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 5,
+       "score": 0.9988
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 5,
+       "score": 0.9502
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 6,
+       "score": 0.6018
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 3,
+       "score": 0.0529
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.0487
+      }
+     ],
+     "latency_ms": 7154
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2464,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 133,
+     "question_id": "q067",
+     "refused": false,
+     "cost": 0.0009075499999999999,
+     "question": "How is an artifact defined in the context of secure software development practices according to the SSDF document?",
+     "answer": "An artifact is defined as \u201ca piece of evidence\u201d\u202f\u2014\u202fthat is, data that serves as grounds for belief or disbelief and can be used to prove or disprove something. In the SSDF context, artifacts provide records of secure software development practices[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 16,
+     "judge_note": "The system's answer accurately captures the definition of an artifact as 'a piece of evidence' with the supporting explanation about grounds for belief/disbelief and proof, and correctly adds that artifacts provide records of secure software development practices, all directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 16,
+       "score": 0.9905
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 10,
+       "score": 0.963
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9586
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 4,
+       "score": 0.9549
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 13,
+       "score": 0.9129
+      }
+     ],
+     "latency_ms": 6389
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2794,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 101,
+     "question_id": "q070",
+     "refused": false,
+     "cost": 0.0009937300000000002,
+     "question": "What is the suggested action under MS-2.5-001 to ensure the validity and reliability of a generative AI system?",
+     "answer": "The suggested action for **MS\u20112.5\u2011001** is to **avoid extrapolating the generative\u2011AI system\u2019s performance or capabilities from narrow, non\u2011systematic, and anecdotal assessments**[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 35,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which explicitly states the suggested action for MS-2.5-001.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 35,
+       "score": 0.8725
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 19,
+       "score": 0.8677
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 45,
+       "score": 0.7538
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 37,
+       "score": 0.5231
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 36,
+       "score": 0.5093
+      }
+     ],
+     "latency_ms": 9521
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2791,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 93,
+     "question_id": "q073",
+     "refused": false,
+     "cost": 0.00098706,
+     "question": "What type of tools does NIST SP 800-61r3 recommend organizations use to filter large event datasets for adverse event analysis?",
+     "answer": "NIST SP\u202f800\u201161r3 advises organizations to rely on technical solutions\u2014specifically security information and event management (SIEM) systems and security orchestration, automation, and response (SOAR) platforms\u2014to filter large event datasets down to a subset suitable for human viewing and analysis[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 33,
+     "judge_note": "The system's answer accurately states that NIST SP 800-61r3 recommends SIEM and SOAR tools to filter large event datasets for human viewing and analysis, which matches the reference answer and is fully supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 33,
+       "score": 0.9995
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 11,
+       "score": 0.9991
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 5,
+       "score": 0.9985
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 18,
+       "score": 0.9971
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 34,
+       "score": 0.9969
+      }
+     ],
+     "latency_ms": 6662
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2542,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 88,
+     "question_id": "q076",
+     "refused": false,
+     "cost": 0.00090134,
+     "question": "According to the NIST AI RMF, what subcategory requires organizational teams to document and communicate the risks and potential impacts of AI technology?",
+     "answer": "The subcategory is **GOVERN\u202f4.2**, which requires organizational teams to document the risks and potential impacts of the AI technology they design, develop, deploy, evaluate, and use, and to communicate those impacts more broadly[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 29,
+     "judge_note": "The system correctly identifies GOVERN 4.2 and accurately describes its requirements, fully matching the reference answer and directly supported by retrieved source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 29,
+       "score": 0.9991
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 23,
+       "score": 0.9972
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 19,
+       "score": 0.9961
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 9,
+       "score": 0.9893
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 14,
+       "score": 0.9856
+      }
+     ],
+     "latency_ms": 7559
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2280,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 283,
+     "question_id": "q080",
+     "refused": false,
+     "cost": 0.0009533300000000001,
+     "question": "What are some of the key guiding attributes of the NIST AI Risk Management Framework according to Appendix D?",
+     "answer": "- Be risk\u2011based, resource\u2011efficient, pro\u2011innovation, and voluntary[1]  \n- Be consensus\u2011driven and developed/updated through an open, transparent process that allows all stakeholders to contribute[1]  \n- Use clear, plain language understandable to a broad audience while retaining sufficient technical depth for practitioners[1]  \n- Provide a common language and understanding (taxonomy, terminology, definitions, metrics, characterizations) for managing AI risks[1]  \n- Be easily usable and fit well with other risk\u2011management approaches, aligning with broader organizational risk strategies[1]  \n- Be useful to a wide range of perspectives, sectors, and technology domains, applicable to any AI technology and context\u2011specific use cases[1]  \n- Be outcome\u2011focused and non\u2011prescriptive, offering a catalog of outcomes and approaches rather than one\u2011size\u2011fits\u2011all requirements[1]  \n- Leverage and foster awareness of existing standards, guidelines, best practices, methodologies, and tools for AI risk management, while highlighting needs for additional resources[1]  \n- Be law\u2011 and regulation\u2011agnostic, supporting operation under various domestic and international legal regimes[1]  \n- Be a living document, readily updated as technology, understanding, and trustworthiness approaches evolve and as stakeholders learn from implementation[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 47,
+     "judge_note": "The system's answer includes all key attributes from the reference answer (risk-based, resource-efficient, pro-innovation, voluntary, consensus-driven, outcome-focused, non-prescriptive, law- and regulation-agnostic, living document, clear and plain language) and adds additional attributes from Appendix D; every claim is directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 47,
+       "score": 0.9996
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 4,
+       "score": 0.9393
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 44,
+       "score": 0.9164
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 8,
+       "score": 0.9134
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 19,
+       "score": 0.7958
+      }
+     ],
+     "latency_ms": 6743
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2668,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 90,
+     "question_id": "q083",
+     "refused": false,
+     "cost": 0.00094434,
+     "question": "According to NIST AI 600-1, what action should organizations take under GV-1.3-007 regarding Generative AI systems that pose unacceptable negative risk?",
+     "answer": "Organizations should devise a plan to halt the development or deployment of a generative\u2011AI system that poses unacceptable negative risk[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 19,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which states GV-1.3-007 as 'Devise a plan to halt development or deployment of a GAI system that poses unacceptable negative risk.'",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 19,
+       "score": 0.9909
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 13,
+       "score": 0.9453
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 24,
+       "score": 0.1129
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 10,
+       "score": 0.1058
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 6,
+       "score": 0.092
+      }
+     ],
+     "latency_ms": 7326
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 1568,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 82,
+     "question_id": "q086",
+     "refused": false,
+     "cost": 0.0005756600000000001,
+     "question": "Who is the primary target audience for the NIST SP 800-61r3 incident response publication?",
+     "answer": "The primary target audience is\u202fcybersecurity program leadership, cybersecurity personnel, and anyone responsible for preparing for, detecting, responding to, or recovering from cybersecurity incidents[1]",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 0.5,
+     "expected_page": 6,
+     "judge_note": "The system's answer correctly identifies the three audience groups but omits the qualifier 'across organizations of any sector or size' from the reference, and adds the word 'primary' which is not stated in the retrieved sources.",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 6,
+       "score": 0.9999
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 5,
+       "score": 0.9992
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 9,
+       "score": 0.9952
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 4,
+       "score": 0.9939
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 1,
+       "score": 0.9893
+      }
+     ],
+     "latency_ms": 5671
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 1947,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 65,
+     "question_id": "q091",
+     "refused": false,
+     "cost": 0.00068866,
+     "question": "According to the NIST Generative AI profile, what tool type should be used to aid in tracking and validating the lineage and authenticity of AI-generated data?",
+     "answer": "The profile recommends using **real\u2011time auditing tools** to help track and validate the lineage and authenticity of AI\u2011generated data[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 45,
+     "judge_note": "The system's answer correctly identifies real-time auditing tools as the tool type, matching the reference answer, and this is directly supported by source [1] (MG-2.2-007).",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 45,
+       "score": 0.9998
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.3032
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 1,
+       "score": 0.1736
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 33,
+       "score": 0.1289
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 3,
+       "score": 0.078
+      }
+     ],
+     "latency_ms": 6405
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2478,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 134,
+     "question_id": "q094",
+     "refused": false,
+     "cost": 0.00091288,
+     "question": "What are some techniques suggested in NIST AI 600-1 to assess and manage statistical biases related to GAI content provenance?",
+     "answer": "- Use **re\u2011sampling** methods to adjust the distribution of training or generated data.  \n- Apply **re\u2011weighting** techniques to give different importance to samples and reduce bias.  \n- Employ **adversarial training** approaches to identify and mitigate bias in the content provenance pipeline.  \n\nThese actions are recommended in the NIST AI\u202f600\u20111 guidance for managing statistical biases in GAI content provenance[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 0.5,
+     "expected_page": 34,
+     "judge_note": "The system correctly identifies all three techniques (re-sampling, re-weighting, adversarial training) matching the reference, but adds minor elaborations (e.g., 'adjust the distribution of training or generated data,' 'give different importance to samples') that are not explicitly stated in the retrieved sources.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 34,
+       "score": 0.9998
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 44,
+       "score": 0.9726
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 47,
+       "score": 0.9548
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 43,
+       "score": 0.8932
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 55,
+       "score": 0.8728
+      }
+     ],
+     "latency_ms": 7817
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2894,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 140,
+     "question_id": "q097",
+     "refused": false,
+     "cost": 0.0010544200000000001,
+     "question": "What is the primary focus of the Incident Analysis Category (RS.AN) according to the NIST incident response document?",
+     "answer": "The Incident Analysis Category (RS.AN) is centered on **investigating incidents to determine and document what happened, how it happened, and why it happened**, thereby supporting effective response, forensics, and recovery activities[1][5]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 36,
+     "judge_note": "The system's answer accurately captures all key facts from the reference (investigating, determining, documenting what/how/why) and the additional detail about supporting response, forensics, and recovery is directly supported by sources [1] and [5].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 36,
+       "score": 0.9814
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 20,
+       "score": 0.8973
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 10,
+       "score": 0.8385
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 37,
+       "score": 0.8143
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 27,
+       "score": 0.7971
+      }
+     ],
+     "latency_ms": 7424
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2786,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 55,
+     "question_id": "q104",
+     "refused": false,
+     "cost": 0.0009584299999999999,
+     "question": "What is the term used for deliberately manipulating prompts to circumvent a Generative AI system's output controls?",
+     "answer": "The practice of deliberately manipulating prompts to bypass a Generative AI system\u2019s output controls is known as **\u201cjailbreaking.\u201d**[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 11,
+     "judge_note": "The system's answer correctly identifies 'jailbreaking' as the term, which matches the reference answer and is directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 11,
+       "score": 0.9903
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 14,
+       "score": 0.047
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 15,
+       "score": 0.0402
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 39,
+       "score": 0.0355
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 10,
+       "score": 0.0335
+      }
+     ],
+     "latency_ms": 6287
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": true,
+     "input_tokens": 2584,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 57,
+     "question_id": "q100",
+     "refused": false,
+     "cost": 0.0008931900000000001,
+     "question": "According to NIST SP 800-63B-4, what is the role of the verifier upon successful authentication?",
+     "answer": "Upon a successful authentication, the verifier asserts the subscriber\u2019s identifier to the relying party (and may also assert additional attributes)\u202f[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 12,
+     "judge_note": "The system's answer correctly states both key facts from the reference (asserting the identifier to the RP and optionally asserting additional attributes), and both claims are directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 12,
+       "score": 0.9998
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 27,
+       "score": 0.9996
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 125,
+       "score": 0.9995
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 42,
+       "score": 0.9994
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 47,
+       "score": 0.9993
+      }
+     ],
+     "latency_ms": 7096
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 2176,
+     "reciprocal_rank": null,
+     "output_tokens": 27,
+     "question_id": "u002",
+     "refused": true,
+     "cost": 0.00073725,
+     "question": "Which commercial vendor developed the primary authentication software recommended in NIST SP 800-63B-4?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 11,
+       "score": 0.9654
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 5,
+       "score": 0.9144
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 96,
+       "score": 0.9117
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 29,
+       "score": 0.8996
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 22,
+       "score": 0.8776
+      }
+     ],
+     "latency_ms": 5835
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 0,
+     "reciprocal_rank": null,
+     "output_tokens": 0,
+     "question_id": "u010",
+     "refused": true,
+     "cost": 0.0,
+     "question": "What are the box office sales for the top-grossing movie this weekend?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 5,
+       "score": 0.0
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 7,
+       "score": 0.0
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 5,
+       "score": 0.0
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 10,
+       "score": 0.0
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 41,
+       "score": 0.0
+      }
+     ],
+     "latency_ms": 5352
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 1946,
+     "reciprocal_rank": null,
+     "output_tokens": 34,
+     "question_id": "u007",
+     "refused": true,
+     "cost": 0.0006663200000000001,
+     "question": "Which specific cloud service providers are federally certified to store NIST SP 800-63B-4 credential data?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 11,
+       "score": 0.9849
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 117,
+       "score": 0.9817
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 5,
+       "score": 0.9658
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 110,
+       "score": 0.9612
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 12,
+       "score": 0.9032
+      }
+     ],
+     "latency_ms": 5548
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 2416,
+     "reciprocal_rank": null,
+     "output_tokens": 34,
+     "question_id": "u013",
+     "refused": true,
+     "cost": 0.0008214200000000001,
+     "question": "Which specific section of the GDPR is directly contradicted by NIST SP 800-63B-4 session management guidelines?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 129,
+       "score": 0.993
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 9,
+       "score": 0.9905
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 23,
+       "score": 0.9866
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 14,
+       "score": 0.9835
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 24,
+       "score": 0.9824
+      }
+     ],
+     "latency_ms": 7112
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 0,
+     "reciprocal_rank": null,
+     "output_tokens": 0,
+     "question_id": "u022",
+     "refused": true,
+     "cost": 0.0,
+     "question": "What is the airline baggage fee policy for flights from New York to London?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 16,
+       "score": 0.0001
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 12,
+       "score": 0.0001
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 1,
+       "score": 0.0
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 65,
+       "score": 0.0
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 59,
+       "score": 0.0
+      }
+     ],
+     "latency_ms": 4718
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 0,
+     "reciprocal_rank": null,
+     "output_tokens": 0,
+     "question_id": "u025",
+     "refused": true,
+     "cost": 0.0,
+     "question": "What fines does the EU AI Act impose on providers of non-compliant general-purpose AI models?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 61,
+       "score": 0.007
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 5,
+       "score": 0.0053
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 30,
+       "score": 0.005
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 41,
+       "score": 0.0032
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 42,
+       "score": 0.0032
+      }
+     ],
+     "latency_ms": 5585
+    },
+    {
+     "run_id": "39ad272e9b3d455a8017593a326001d4",
+     "hit": null,
+     "input_tokens": 2565,
+     "reciprocal_rank": null,
+     "output_tokens": 30,
+     "question_id": "u017",
+     "refused": true,
+     "cost": 0.00086775,
+     "question": "Which third-party vendor provides the official training certification for NIST AI RMF 1.0?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 42,
+       "score": 0.973
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 40,
+       "score": 0.9295
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 44,
+       "score": 0.8737
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 8,
+       "score": 0.8283
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 37,
+       "score": 0.6906
+      }
+     ],
+     "latency_ms": 11496
+    }
+   ]
+  },
+  {
+   "error": null,
+   "config_name": "hybrid",
+   "config": {
+    "name": "hybrid",
+    "label": "Hybrid",
+    "description": "Vector + BM25 fused with Reciprocal Rank Fusion",
+    "chunk_size": 512,
+    "chunk_overlap": 64,
+    "retrieval_mode": "hybrid",
+    "top_k": 5,
+    "rerank_pool": 20,
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "llm": "openai/gpt-oss-120b",
+    "judge": "qwen/qwen3.8-27b"
+   },
+   "completed_count": 40,
+   "metrics": {
+    "hit_rate": 0.8484848484848485,
+    "mrr": 0.6651515151515152,
+    "refusal_accuracy": 0.95,
+    "faithfulness": 0.9516129032258065,
+    "correctness": 0.8333333333333334,
+    "latency_p50_ms": 774.0,
+    "latency_p95_ms": 1437.1499999999999,
+    "cost_per_question": 0.000824004
+   },
+   "finished_at": "2026-12-21T12:10:05.031435Z",
+   "status": "done",
+   "id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+   "question_count": 40,
+   "created_at": "2026-12-21T11:43:03.215320Z",
+   "results": [
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 1662,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 170,
+     "question_id": "q001",
+     "refused": false,
+     "cost": 0.0006691600000000001,
+     "question": "What factors should be considered when identifying intended purposes according to action MP-1.1-001 in the NIST AI Generative AI profile?",
+     "answer": "- Whether the AI system will be used **internally or externally**  \n- The **scope of the application** (narrow vs. broad)  \n- Whether the system will be **fine\u2011tuned** for specific tasks  \n- The **varieties of data sources** it will draw on (e.g., grounding data, retrieval\u2011augmented generation)  \n\nThese considerations are specified for action\u202fMP\u20111.1\u2011001 in the NIST Generative AI profile[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 26,
+     "judge_note": "The system's answer accurately lists all four factors (internal vs. external use, narrow vs. broad scope, fine-tuning, and varieties of data sources including grounding and retrieval-augmented generation) exactly as stated in source [1] for action MP-1.1-001, matching the reference answer completely.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 26,
+       "score": 1.0
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 1,
+       "score": 0.9683
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.9387
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 31,
+       "score": 0.9097
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 14,
+       "score": 0.8832
+      }
+     ],
+     "latency_ms": 1172
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2331,
+     "reciprocal_rank": 0.3333333333333333,
+     "output_tokens": 163,
+     "question_id": "q003",
+     "refused": false,
+     "cost": 0.0008849600000000001,
+     "question": "What are the three types of online resources that supplement the NIST Cybersecurity Framework (CSF) 2.0?",
+     "answer": "The NIST CSF\u202f2.0 is supplemented by three kinds of online resources:\n\n1. **Informative References** \u2013 mappings that show how the CSF Core relates to standards, guidelines, regulations, and other content.  \n2. **Implementation Examples** \u2013 notional, action\u2011oriented steps that illustrate ways to achieve the outcomes of the Subcategories.  \n3. **Quick\u2011Start Guides (QSGs)** \u2013 brief, audience\u2011specific documents that distill portions of the CSF into actionable \u201cfirst steps.\u201d  \n\nThese three resource types are described in the document\u2019s online resources overview[3].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_csf_2_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 14,
+     "judge_note": "The system's answer correctly identifies all three types of online resources (Informative References, Implementation Examples, and Quick-Start Guides) with accurate descriptions that are fully supported by source [3].",
+     "retrieved": [
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 2,
+       "score": 0.9841
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 4,
+       "score": 0.9841
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 14,
+       "score": 0.9839
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 5,
+       "score": 0.9387
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 6,
+       "score": 0.9251
+      }
+     ],
+     "latency_ms": 1248
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2168,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 100,
+     "question_id": "q006",
+     "refused": false,
+     "cost": 0.00078644,
+     "question": "According to NIST SP 800-63B, what specific data elements must be stored alongside each subscriber's password?",
+     "answer": "NIST SP\u202f800\u201163B requires that, for each stored password, the verifier keep **both the salt value and the resulting password hash** (along with a reference to the hashing scheme and its cost factor) for that subscriber\u202f[2].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 27,
+     "judge_note": "The system's answer includes all key data elements (salt, hash, hashing scheme reference, cost factor) but conflates the SHALL requirement (salt and hash) with the SHOULD recommendation (hashing scheme reference) by presenting them all as required, which is a minor imprecision relative to the reference.",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 5,
+       "score": 0.9178
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 27,
+       "score": 0.9019
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 23,
+       "score": 0.8097
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 11,
+       "score": 0.5
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 121,
+       "score": 0.5
+      }
+     ],
+     "latency_ms": 744
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2655,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 55,
+     "question_id": "q012",
+     "refused": false,
+     "cost": 0.0009152,
+     "question": "What was the previous name of the Cybersecurity Framework before version 2.0?",
+     "answer": "The Cybersecurity Framework was previously called the **\u201cFramework for Improving Critical Infrastructure Cybersecurity.\u201d**[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_csf_2_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 2,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which explicitly states the previous name.",
+     "retrieved": [
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 2,
+       "score": 1.0
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 6,
+       "score": 0.9405
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 5,
+       "score": 0.9276
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 20,
+       "score": 0.8788
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 7,
+       "score": 0.8702
+      }
+     ],
+     "latency_ms": 1075
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2673,
+     "reciprocal_rank": 0.2,
+     "output_tokens": 124,
+     "question_id": "q009",
+     "refused": false,
+     "cost": 0.00097013,
+     "question": "What role do practitioners play in the context of the NIST Cybersecurity Framework (CSF) 2.0?",
+     "answer": "Practitioners are responsible for carrying out the\u202ftarget\u2011state\u202factivities defined in the CSF\u202f2.0\u202fOrganizational Profile. They implement controls, measure how operational risk changes, and supply managers and executives with performance and risk metrics (e.g., KPIs, KRIs) so the organization can understand its cybersecurity posture, make informed decisions, and adjust its risk strategy as needed[5].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_csf_2_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 16,
+     "judge_note": "The system's answer captures most key facts but omits the reference's explicit mention that practitioners help 'plan' and 'monitor' specific cybersecurity activities, stating only 'carrying out'; all claims are well-supported by source [5].",
+     "retrieved": [
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 6,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 5,
+       "score": 0.9761
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 2,
+       "score": 0.9692
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 9,
+       "score": 0.9155
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 16,
+       "score": 0.9104
+      }
+     ],
+     "latency_ms": 1166
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 3114,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 84,
+     "question_id": "q018",
+     "refused": false,
+     "cost": 0.0010872600000000003,
+     "question": "According to the SSDF, what are some examples of internal sources from which security requirements can be collected?",
+     "answer": "- The organization\u2019s **policies**\u202f[5]  \n- The organization\u2019s **business objectives**\u202f[5]  \n- The organization\u2019s **risk\u2011management strategy**\u202f[5]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 14,
+     "judge_note": "The system's answer correctly lists all three internal sources (policies, business objectives, risk management strategy) exactly as stated in the reference, and all claims are directly supported by source [5].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 14,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 13,
+       "score": 0.9462
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 14,
+       "score": 0.9458
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 15,
+       "score": 0.9236
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 14,
+       "score": 0.9041
+      }
+     ],
+     "latency_ms": 774
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": false,
+     "input_tokens": 2164,
+     "reciprocal_rank": 0.0,
+     "output_tokens": 164,
+     "question_id": "q015",
+     "refused": false,
+     "cost": 0.0008305599999999999,
+     "question": "How is red-teaming defined in the context of testing AI systems?",
+     "answer": "AI red\u2011teaming is described as an evolving practice that involves conducting exercises in a controlled environment\u2014often in collaboration with the AI developers\u2014to uncover potential adverse behaviors or outcomes of a generative\u2011AI model or system, understand how those issues could arise, and stress\u2011test the model\u2019s safeguards[1]. It can be performed before or after a model is released and aims to identify flaws, especially when the red\u2011team has diverse domain expertise and socio\u2011cultural awareness[3].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 53,
+     "judge_note": "The system's answer captures the core definition (controlled environment, collaboration with developers, identifying flaws/adverse behaviors, stress-testing safeguards) but omits the reference's specific examples of flaws (inaccurate, harmful, or discriminatory outputs), making it partly complete; all claims are well-supported by the retrieved sources.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 54,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 31,
+       "score": 0.9612
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 54,
+       "score": 0.9607
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 19,
+       "score": 0.9198
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 18,
+       "score": 0.8848
+      }
+     ],
+     "latency_ms": 1434
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2213,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 70,
+     "question_id": "q022",
+     "refused": false,
+     "cost": 0.0007799900000000002,
+     "question": "During which phases of the AI lifecycle are AI Design tasks performed according to Appendix A of the NIST AI RMF?",
+     "answer": "AI Design tasks are carried out during the **Application Context** and **Data and Input** phases of the AI lifecycle[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 40,
+     "judge_note": "The system's answer correctly identifies both the Application Context and Data and Input phases, matching the reference answer exactly, and this is directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 40,
+       "score": 1.0
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 14,
+       "score": 0.9761
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 16,
+       "score": 0.9472
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 15,
+       "score": 0.9251
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 26,
+       "score": 0.9178
+      }
+     ],
+     "latency_ms": 680
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": false,
+     "input_tokens": 1866,
+     "reciprocal_rank": 0.0,
+     "output_tokens": 107,
+     "question_id": "q029",
+     "refused": false,
+     "cost": 0.00069175,
+     "question": "What is the primary focus of the SSDF practices described in the NIST SP 800-218 document?",
+     "answer": "The SSDF practices are centered on **the desired outcomes of secure\u2011software\u2011development activities**, rather than prescribing specific tools, techniques, or mechanisms to achieve them[2]. This outcome\u2011focused approach lets organizations apply the practices across any sector, technology, or development model[5].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 10,
+     "judge_note": "The system's answer correctly states that the SSDF focuses on outcomes rather than prescribing how to implement them, matching the reference, and all claims are directly supported by sources [2] and [5].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 28,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 36,
+       "score": 0.9683
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 35,
+       "score": 0.9173
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 11,
+       "score": 0.9113
+      }
+     ],
+     "latency_ms": 599
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2329,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 166,
+     "question_id": "q025",
+     "refused": false,
+     "cost": 0.0008864300000000001,
+     "question": "What are some recommended mitigations against the threat of unauthorized key use or loss of control when using syncable authenticators according to NIST SP 800-63B?",
+     "answer": "- Enforce enterprise device\u2011management features or managed profiles that prevent synced keys from being shared with other users[2].  \n- Provide users with mechanisms to view their keys, see key status, and determine whether/where keys have been shared[2].  \n- Educate users about the risks of unauthorized key use through existing awareness and training programs[2].  \n\n(Additional related mitigations include implementing sync\u2011fabric access controls that restrict access to the authentication key to the authenticated user[1].)",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 107,
+     "judge_note": "The system's answer includes all three key mitigations from the reference (enterprise device management, user visibility into keys/statuses, and user education) and adds a fourth supported mitigation (sync fabric access controls) that does not contradict the reference; all claims are directly supported by sources [1] and [2].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 108,
+       "score": 0.9841
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 107,
+       "score": 0.9841
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 102,
+       "score": 0.9685
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 105,
+       "score": 0.9178
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 75,
+       "score": 0.8928
+      }
+     ],
+     "latency_ms": 5702
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 1778,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 85,
+     "question_id": "q035",
+     "refused": false,
+     "cost": 0.00064709,
+     "question": "What specialized AI systems can augment chemical and biological design capabilities beyond text-based LLMs?",
+     "answer": "Chemical and biological design tools (BDTs) \u2013 highly specialized AI systems trained on scientific data that aid in chemical and biological design \u2013 can augment design capabilities in chemistry and biology beyond what text\u2011based large language models can provide[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 9,
+     "judge_note": "The system's answer accurately identifies BDTs as highly specialized AI systems trained on scientific data that can augment design capabilities beyond text-based LLMs, matching the reference answer and directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 9,
+       "score": 1.0
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 9,
+       "score": 0.9839
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 29,
+       "score": 0.8788
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 11,
+       "score": 0.8716
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 14,
+       "score": 0.8482
+      }
+     ],
+     "latency_ms": 684
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": false,
+     "input_tokens": 2691,
+     "reciprocal_rank": 0.0,
+     "output_tokens": 104,
+     "question_id": "q032",
+     "refused": false,
+     "cost": 0.0009618700000000001,
+     "question": "According to the SSDF, what is considered key for improving both software security and development efficiency?",
+     "answer": "The SSDF says that organizations should make sure **their people, processes, and technology are prepared to perform secure software development** \u2013 this readiness is identified as a key factor for improving both software security and development efficiency[1].",
+     "answerable": true,
+     "correctness": 0.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 0.5,
+     "expected_page": 20,
+     "judge_note": "The system identifies 'people, processes, and technology readiness' as key, whereas the reference states it is 'addressing security requirements and risks during software design (secure by design)' that is key; the source does list the readiness bullet point but does not characterize it as 'key for improving both software security and development efficiency.'",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 11,
+       "score": 0.9761
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 10,
+       "score": 0.9198
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 12,
+       "score": 0.9104
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 5,
+       "score": 0.9042
+      }
+     ],
+     "latency_ms": 821
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2808,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 72,
+     "question_id": "q038",
+     "refused": false,
+     "cost": 0.00097776,
+     "question": "According to the SSDF practices for reviewing software, what is an example of recording lessons learned from root cause analysis?",
+     "answer": "An example is to **record lessons learned from the root\u2011cause analysis in a wiki that developers can access and search**[1][2]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 27,
+     "judge_note": "The system's answer exactly matches the reference answer, and the claim is directly supported by source [1] which states 'Record lessons learned through root cause analysis in a wiki that developers can access and search.'",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 27,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 24,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 27,
+       "score": 0.9683
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 6,
+       "score": 0.9049
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 27,
+       "score": 0.8986
+      }
+     ],
+     "latency_ms": 790
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": false,
+     "input_tokens": 1911,
+     "reciprocal_rank": 0.0,
+     "output_tokens": 63,
+     "question_id": "q041",
+     "refused": true,
+     "cost": 0.0006753600000000001,
+     "question": "According to the NIST AI Generative Profile, what suggested action corresponds to Action ID MP-4.1-001?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": true,
+     "correctness": 0.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": null,
+     "expected_page": 30,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 1,
+       "score": 0.5
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 17,
+       "score": 0.5
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.4919
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 28,
+       "score": 0.4919
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 3,
+       "score": 0.4841
+      }
+     ],
+     "latency_ms": 673
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2306,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 120,
+     "question_id": "q044",
+     "refused": false,
+     "cost": 0.0008461800000000001,
+     "question": "Why does NIST SP 800-63B advise against making password blocklists excessively large or comprehensive?",
+     "answer": "NIST SP\u202f800\u201163B notes that an overly large or comprehensive blocklist mainly hurts users\u2014making it harder for them to pick memorable passwords and increasing frustration\u2014while providing little extra security because online password\u2011guessing attacks are already limited by rate\u2011limiting throttles[1][3].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 100,
+     "judge_note": "The system's answer captures both key facts from the reference (the blocklist's purpose is tied to the pre-throttling window, and excessive size frustrates users) and every claim is directly supported by sources [1] and [3].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 100,
+       "score": 0.9761
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 101,
+       "score": 0.9541
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 26,
+       "score": 0.9122
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 92,
+       "score": 0.8909
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 46,
+       "score": 0.8498
+      }
+     ],
+     "latency_ms": 749
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2124,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 78,
+     "question_id": "q047",
+     "refused": false,
+     "cost": 0.0007563000000000001,
+     "question": "In NIST SP 800-61r3, do recommendations made for a CSF Function or Category also apply to its Subcategories?",
+     "answer": "Yes.\u202fBoth documents state that recommendations, considerations, and notes made at the Function or Category level also apply to the Subcategories that belong to them[1][4]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 18,
+     "judge_note": "The system's answer correctly states 'Yes' and accurately reflects that recommendations, considerations, and notes at the Function or Category level apply to Subcategories, which is fully supported by sources [1] and [4].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 18,
+       "score": 1.0
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 20,
+       "score": 0.9685
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 10,
+       "score": 0.9683
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 18,
+       "score": 0.9612
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 8,
+       "score": 0.9387
+      }
+     ],
+     "latency_ms": 722
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2624,
+     "reciprocal_rank": 0.3333333333333333,
+     "output_tokens": 79,
+     "question_id": "q051",
+     "refused": false,
+     "cost": 0.0009220100000000001,
+     "question": "According to the SSDF practices, what is an example of an action to take when providing role-based training for personnel with secure development responsibilities under PO.2.2?",
+     "answer": "An example action is to **document the desired outcomes of training for each role** before developing the curriculum\u202f[3].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 0.5,
+     "expected_page": 15,
+     "judge_note": "The system correctly identifies 'document the desired outcomes of training for each role' as an example under PO.2.2, but adds the unsupported ordering claim 'before developing the curriculum' which is not stated in either the reference or the sources.",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 16,
+       "score": 0.9685
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9405
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 15,
+       "score": 0.9236
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 13,
+       "score": 0.9122
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 10,
+       "score": 0.9107
+      }
+     ],
+     "latency_ms": 888
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 3205,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 68,
+     "question_id": "q054",
+     "refused": false,
+     "cost": 0.00110593,
+     "question": "According to NIST SP 800-61r3, what should each cybersecurity plan identify so it can be carried out successfully?",
+     "answer": "Each cybersecurity plan should identify **the resources and management support needed to carry it out successfully**[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 28,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which states 'Each cybersecurity plan should identify the resources and management support needed to carry it out successfully.'",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 28,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 11,
+       "score": 0.8928
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 35,
+       "score": 0.8781
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 39,
+       "score": 0.7771
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 3,
+       "score": 0.5
+      }
+     ],
+     "latency_ms": 753
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2413,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 215,
+     "question_id": "q057",
+     "refused": false,
+     "cost": 0.00094894,
+     "question": "According to the NIST AI RMF, what role does the GOVERN function play in the overall AI risk management process?",
+     "answer": "The GOVERN function is the cross\u2011cutting, overarching element of the NIST AI RMF that embeds governance throughout the entire AI risk\u2011management process. It\u202f\n\n* cultivates a risk\u2011management culture and aligns AI activities with organizational policies, values, risk tolerance, and strategic priorities\u202f[1][5];  \n* defines the structures, processes, documentation, and accountability mechanisms (policies, roles, responsibilities, training, diversity, and de\u2011commissioning) needed to map, measure, and manage AI risks\u202f[1][2][3];  \n* provides a framework that informs and is infused into the other three core functions\u2014MAP, MEASURE, and MANAGE\u2014so that governance guides risk identification, assessment, and mitigation across the AI system\u2019s lifecycle\u202f[4][5].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 27,
+     "judge_note": "The system's answer captures all key facts from the reference (cross-cutting, infused throughout, enables other functions, continual attention over lifespan and organizational hierarchy) and every claim is directly supported by the retrieved sources.",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 27,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 28,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 26,
+       "score": 0.9462
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 25,
+       "score": 0.9387
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 46,
+       "score": 0.9178
+      }
+     ],
+     "latency_ms": 668
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2336,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 85,
+     "question_id": "q064",
+     "refused": false,
+     "cost": 0.00083123,
+     "question": "According to the crosswalk in NIST SP 800-218 SSDF, which SSDF practices and tasks correspond to EO 14028 Subsection 4e(i)(C)?",
+     "answer": "- EO\u202f14028 Subsection\u202f4e(i)(C) maps to the SSDF practices/tasks **PO.5.1** and **PO.5.2**[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 33,
+     "judge_note": "The system's answer correctly identifies PO.5.1 and PO.5.2 as the SSDF practices/tasks corresponding to EO 14028 Subsection 4e(i)(C), which matches both the reference answer and source [1] exactly.",
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 33,
+       "score": 1.0
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9385
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 36,
+       "score": 0.934
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 28,
+       "score": 0.9327
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 5,
+       "score": 0.9104
+      }
+     ],
+     "latency_ms": 573
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 1595,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 140,
+     "question_id": "q061",
+     "refused": false,
+     "cost": 0.00062575,
+     "question": "How is a 'dual-use foundation model' defined by Executive Order 14110 in the context of the NIST Generative AI profile?",
+     "answer": "A \u201cdual\u2011use foundation model\u201d is defined in Executive Order\u202f14110 as **an AI model that is trained on broad data, generally uses self\u2011supervision, contains at least tens of billions of parameters, and is applicable across a wide range of contexts**[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 5,
+     "judge_note": "The system's answer accurately reproduces the definition from EO 14110 as stated in the reference and is directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 5,
+       "score": 1.0
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 5,
+       "score": 0.9839
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 1,
+       "score": 0.9531
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.9394
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 31,
+       "score": 0.9385
+      }
+     ],
+     "latency_ms": 644
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": false,
+     "input_tokens": 2398,
+     "reciprocal_rank": 0.0,
+     "output_tokens": 31,
+     "question_id": "q067",
+     "refused": true,
+     "cost": 0.00081335,
+     "question": "How is an artifact defined in the context of secure software development practices according to the SSDF document?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": true,
+     "correctness": 0.0,
+     "expected_document": "nist_sp800_218_ssdf.pdf",
+     "faithfulness": null,
+     "expected_page": 16,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 8,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 10,
+       "score": 0.9841
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 10,
+       "score": 0.9607
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 13,
+       "score": 0.9472
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 11,
+       "score": 0.9387
+      }
+     ],
+     "latency_ms": 820
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2816,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 105,
+     "question_id": "q070",
+     "refused": false,
+     "cost": 0.00100383,
+     "question": "What is the suggested action under MS-2.5-001 to ensure the validity and reliability of a generative AI system?",
+     "answer": "The suggested action for **MS\u20112.5\u2011001** is to **avoid extrapolating the generative\u2011AI system\u2019s performance or capabilities from narrow, non\u2011systematic, and anecdotal assessments**[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 35,
+     "judge_note": "The system's answer exactly matches the reference answer and is directly supported by source [1], which explicitly states the suggested action for MS-2.5-001.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 35,
+       "score": 0.9761
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 28,
+       "score": 0.9692
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 19,
+       "score": 0.9405
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 37,
+       "score": 0.9077
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 42,
+       "score": 0.9049
+      }
+     ],
+     "latency_ms": 847
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2918,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 95,
+     "question_id": "q073",
+     "refused": false,
+     "cost": 0.0010303900000000002,
+     "question": "What type of tools does NIST SP 800-61r3 recommend organizations use to filter large event datasets for adverse event analysis?",
+     "answer": "NIST SP\u202f800\u201161r3 advises organizations to rely on technical solutions\u2014such as security information and event management (SIEM) systems and security orchestration, automation, and response (SOAR) platforms\u2014to filter large volumes of potentially adverse event data down to a subset that can be reviewed by analysts[2].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 33,
+     "judge_note": "The system's answer accurately captures all key facts from the reference (rely on technical solutions, filter large event datasets to a subset for human analysis, SIEM and SOAR tools), and every claim is directly supported by source [2].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 34,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 33,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 26,
+       "score": 0.8908
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 10,
+       "score": 0.8705
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 40,
+       "score": 0.8396
+      }
+     ],
+     "latency_ms": 612
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2832,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 78,
+     "question_id": "q076",
+     "refused": false,
+     "cost": 0.0009899400000000001,
+     "question": "According to the NIST AI RMF, what subcategory requires organizational teams to document and communicate the risks and potential impacts of AI technology?",
+     "answer": "The subcategory that requires organizational teams to document the risks and potential impacts of the AI technology they design, develop, deploy, evaluate, and use, and to communicate those impacts more broadly is **GOVERN\u202f4.2**[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 29,
+     "judge_note": "The system correctly identifies GOVERN 4.2 and accurately describes its requirements, which is fully supported by source [1] on page 29.",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 29,
+       "score": 1.0
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 14,
+       "score": 0.9612
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 28,
+       "score": 0.9155
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 26,
+       "score": 0.8727
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 9,
+       "score": 0.8721
+      }
+     ],
+     "latency_ms": 774
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2644,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 261,
+     "question_id": "q080",
+     "refused": false,
+     "cost": 0.00105783,
+     "question": "What are some of the key guiding attributes of the NIST AI Risk Management Framework according to Appendix D?",
+     "answer": "- Be risk\u2011based, resource\u2011efficient, pro\u2011innovation, and voluntary.  \n- Be consensus\u2011driven and developed/regularly updated through an open, transparent process that allows all stakeholders to contribute.  \n- Use clear, plain language understandable to a broad audience while retaining sufficient technical depth for practitioners.  \n- Provide a common language and understanding to manage AI risks (taxonomy, terminology, definitions, metrics, characterizations).  \n- Be easily usable and fit well with other aspects of risk management, aligning with existing approaches.  \n- Be useful to a wide range of perspectives, sectors, and technology domains, applicable to any AI technology and context\u2011specific use cases.  \n- Be outcome\u2011focused and non\u2011prescriptive, offering a catalog of outcomes and approaches rather than one\u2011size\u2011fits\u2011all requirements.  \n- Leverage and foster awareness of existing standards, guidelines, best practices, methodologies, and tools, while highlighting the need for additional resources.  \n- Be law\u2011 and regulation\u2011agnostic, supporting operation under various domestic and international regimes.  \n- Be a living document that can be readily updated as technology, understanding, and approaches evolve and as stakeholders learn from implementation.[1]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_rmf_1_0.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 47,
+     "judge_note": "The system's answer includes all key attributes from the reference answer (risk-based, resource-efficient, pro-innovation, voluntary, consensus-driven, outcome-focused, non-prescriptive, law- and regulation-agnostic, living document, clear and plain language) and is fully supported by retrieved source [1] which is Appendix D itself.",
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 47,
+       "score": 1.0
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 14,
+       "score": 0.9462
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 5,
+       "score": 0.9038
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 44,
+       "score": 0.9002
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 26,
+       "score": 0.8857
+      }
+     ],
+     "latency_ms": 1062
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2013,
+     "reciprocal_rank": 0.3333333333333333,
+     "output_tokens": 79,
+     "question_id": "q083",
+     "refused": false,
+     "cost": 0.0007203800000000001,
+     "question": "According to NIST AI 600-1, what action should organizations take under GV-1.3-007 regarding Generative AI systems that pose unacceptable negative risk?",
+     "answer": "Organizations should devise a plan to halt the development or deployment of a generative\u2011AI system that poses unacceptable negative risk[3].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 19,
+     "judge_note": "The system's answer accurately states the action from GV-1.3-007 as found in source [3], matching the reference answer in all key facts.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 1,
+       "score": 0.9841
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.9839
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 19,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 9,
+       "score": 0.9049
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 44,
+       "score": 0.9042
+      }
+     ],
+     "latency_ms": 816
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 1558,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 95,
+     "question_id": "q086",
+     "refused": false,
+     "cost": 0.00058159,
+     "question": "Who is the primary target audience for the NIST SP 800-61r3 incident response publication?",
+     "answer": "The primary target audience for NIST\u202fSP\u202f800\u201161r3 is\u202fcybersecurity program leadership, cybersecurity personnel, and anyone responsible for preparing for, detecting, responding to, or recovering from cybersecurity incidents[1].",
+     "answerable": true,
+     "correctness": 0.5,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 6,
+     "judge_note": "The system's answer correctly identifies the three audience groups but omits the key qualifier 'across organizations of any sector or size' from the reference; all claims made are supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 6,
+       "score": 1.0
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 1,
+       "score": 0.9839
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 2,
+       "score": 0.9534
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 11,
+       "score": 0.9462
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 5,
+       "score": 0.9245
+      }
+     ],
+     "latency_ms": 630
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 1586,
+     "reciprocal_rank": 0.25,
+     "output_tokens": 93,
+     "question_id": "q091",
+     "refused": false,
+     "cost": 0.00058941,
+     "question": "According to the NIST Generative AI profile, what tool type should be used to aid in tracking and validating the lineage and authenticity of AI-generated data?",
+     "answer": "The NIST Generative AI profile recommends using **real\u2011time auditing tools** to help track and validate the lineage and authenticity of AI\u2011generated data[4].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 45,
+     "judge_note": "The system's answer correctly identifies real-time auditing tools as the tool type, matching the reference answer, and this is directly supported by source [4] which states 'Use real-time auditing tools where they can be demonstrated to aid in the tracking and validation of the lineage and authenticity of AI-generated data.'",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 1,
+       "score": 0.9692
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 55,
+       "score": 0.9612
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 2,
+       "score": 0.9472
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 45,
+       "score": 0.9236
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 16,
+       "score": 0.8424
+      }
+     ],
+     "latency_ms": 1497
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2486,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 135,
+     "question_id": "q094",
+     "refused": false,
+     "cost": 0.00091623,
+     "question": "What are some techniques suggested in NIST AI 600-1 to assess and manage statistical biases related to GAI content provenance?",
+     "answer": "- Use **re\u2011sampling** of training or generation data to balance under\u2011represented groups.  \n- Apply **re\u2011weighting** of samples so that biased patterns are down\u2011scaled in the model\u2019s outputs.  \n- Conduct **adversarial training** to expose and mitigate bias in the provenance\u2011related content.  \n\nThese techniques are listed as suggested actions for assessing and managing statistical biases in GAI content provenance[2].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 0.5,
+     "expected_page": 34,
+     "judge_note": "All three techniques (re-sampling, re-weighting, adversarial training) are correctly identified and match the reference, but the specific descriptions of what each technique does (e.g., 'balance under-represented groups,' 'down-scaled in the model's outputs') are not stated in the retrieved sources, which only list the techniques without elaboration.",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 55,
+       "score": 0.9683
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 34,
+       "score": 0.9485
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 44,
+       "score": 0.9357
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 43,
+       "score": 0.9245
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 56,
+       "score": 0.8727
+      }
+     ],
+     "latency_ms": 1278
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2769,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 136,
+     "question_id": "q097",
+     "refused": false,
+     "cost": 0.0010103300000000003,
+     "question": "What is the primary focus of the Incident Analysis Category (RS.AN) according to the NIST incident response document?",
+     "answer": "The Incident Analysis Category (RS.AN) is primarily focused on conducting investigations that determine what happened during an incident, how and why it occurred, and documenting the findings to support effective response, forensics, and recovery activities[1][2]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_61r3_incident_response.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 36,
+     "judge_note": "The system's answer captures all key facts from the reference (investigating, determining, documenting what happened, how and why) and adds the supporting purpose (effective response, forensics, recovery) which is directly supported by sources [1] and [2].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 36,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_csf_2_0.pdf",
+       "page": 27,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 9,
+       "score": 0.9104
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 11,
+       "score": 0.8841
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 18,
+       "score": 0.8663
+      }
+     ],
+     "latency_ms": 730
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2480,
+     "reciprocal_rank": 1.0,
+     "output_tokens": 61,
+     "question_id": "q100",
+     "refused": false,
+     "cost": 0.00086171,
+     "question": "According to NIST SP 800-63B-4, what is the role of the verifier upon successful authentication?",
+     "answer": "Upon successful authentication, the verifier asserts the subscriber\u2019s identifier to the relying party (and may also assert additional attributes)\u202f[1].",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_sp800_63b_4_authentication.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 12,
+     "judge_note": "The system's answer correctly states both key facts from the reference (asserting the identifier to the RP and optionally asserting additional attributes), and both claims are directly supported by source [1].",
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 12,
+       "score": 1.0
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 33,
+       "score": 0.9458
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 46,
+       "score": 0.934
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 113,
+       "score": 0.8944
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 23,
+       "score": 0.8565
+      }
+     ],
+     "latency_ms": 528
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 2185,
+     "reciprocal_rank": null,
+     "output_tokens": 28,
+     "question_id": "u002",
+     "refused": true,
+     "cost": 0.0007409300000000001,
+     "question": "Which commercial vendor developed the primary authentication software recommended in NIST SP 800-63B-4?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 30,
+       "score": 0.8861
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 128,
+       "score": 0.8716
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 18,
+       "score": 0.8705
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 3,
+       "score": 0.7625
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 11,
+       "score": 0.5
+      }
+     ],
+     "latency_ms": 626
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": true,
+     "input_tokens": 2384,
+     "reciprocal_rank": 0.5,
+     "output_tokens": 57,
+     "question_id": "q104",
+     "refused": false,
+     "cost": 0.0008271900000000001,
+     "question": "What is the term used for deliberately manipulating prompts to circumvent a Generative AI system's output controls?",
+     "answer": "The practice of deliberately manipulating prompts to bypass a Generative AI system\u2019s output controls is called **\u201cjailbreaking.\u201d**[2]",
+     "answerable": true,
+     "correctness": 1.0,
+     "expected_document": "nist_ai_600_1_genai_profile.pdf",
+     "faithfulness": 1.0,
+     "expected_page": 11,
+     "judge_note": "The system's answer correctly identifies 'jailbreaking' as the term, which matches the reference answer and is directly supported by source [2].",
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 10,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 11,
+       "score": 0.9766
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 15,
+       "score": 0.883
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 31,
+       "score": 0.873
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 31,
+       "score": 0.8653
+      }
+     ],
+     "latency_ms": 509
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 2010,
+     "reciprocal_rank": null,
+     "output_tokens": 31,
+     "question_id": "u007",
+     "refused": true,
+     "cost": 0.0006853100000000001,
+     "question": "Which specific cloud service providers are federally certified to store NIST SP 800-63B-4 credential data?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 11,
+       "score": 0.9919
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 5,
+       "score": 0.9276
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 110,
+       "score": 0.873
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 12,
+       "score": 0.8482
+      },
+      {
+       "document": "nist_sp800_61r3_incident_response.pdf",
+       "page": 32,
+       "score": 0.5
+      }
+     ],
+     "latency_ms": 1142
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 1889,
+     "reciprocal_rank": null,
+     "output_tokens": 36,
+     "question_id": "u010",
+     "refused": true,
+     "cost": 0.0006489299999999999,
+     "question": "What are the box office sales for the top-grossing movie this weekend?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 62,
+       "score": 0.5
+      },
+      {
+       "document": "nist_sp800_218_ssdf.pdf",
+       "page": 5,
+       "score": 0.5
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 7,
+       "score": 0.4919
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 5,
+       "score": 0.4919
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 60,
+       "score": 0.4841
+      }
+     ],
+     "latency_ms": 594
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 2462,
+     "reciprocal_rank": null,
+     "output_tokens": 27,
+     "question_id": "u013",
+     "refused": true,
+     "cost": 0.00083163,
+     "question": "Which specific section of the GDPR is directly contradicted by NIST SP 800-63B-4 session management guidelines?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 9,
+       "score": 0.9405
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 68,
+       "score": 0.9137
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 129,
+       "score": 0.8961
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 128,
+       "score": 0.8909
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 64,
+       "score": 0.883
+      }
+     ],
+     "latency_ms": 1427
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 1789,
+     "reciprocal_rank": null,
+     "output_tokens": 30,
+     "question_id": "u017",
+     "refused": true,
+     "cost": 0.0006116699999999999,
+     "question": "Which third-party vendor provides the official training certification for NIST AI RMF 1.0?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 8,
+       "score": 0.9385
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 1,
+       "score": 0.9251
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 2,
+       "score": 0.9013
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 44,
+       "score": 0.8474
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 32,
+       "score": 0.8188
+      }
+     ],
+     "latency_ms": 584
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 1738,
+     "reciprocal_rank": null,
+     "output_tokens": 24,
+     "question_id": "u022",
+     "refused": true,
+     "cost": 0.0005905800000000001,
+     "question": "What is the airline baggage fee policy for flights from New York to London?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 56,
+       "score": 0.7723
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 48,
+       "score": 0.5
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 94,
+       "score": 0.5
+      },
+      {
+       "document": "nist_sp800_63b_4_authentication.pdf",
+       "page": 65,
+       "score": 0.4919
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 59,
+       "score": 0.4919
+      }
+     ],
+     "latency_ms": 971
+    },
+    {
+     "run_id": "8659592a5dd64e4e9da0e1aafd8fa57a",
+     "hit": null,
+     "input_tokens": 1901,
+     "reciprocal_rank": null,
+     "output_tokens": 30,
+     "question_id": "u025",
+     "refused": true,
+     "cost": 0.00064863,
+     "question": "What fines does the EU AI Act impose on providers of non-compliant general-purpose AI models?",
+     "answer": "The selected documents don't cover this.",
+     "answerable": false,
+     "correctness": null,
+     "expected_document": null,
+     "faithfulness": null,
+     "expected_page": null,
+     "judge_note": null,
+     "retrieved": [
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 42,
+       "score": 0.9394
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 41,
+       "score": 0.8197
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 24,
+       "score": 0.5
+      },
+      {
+       "document": "nist_ai_rmf_1_0.pdf",
+       "page": 39,
+       "score": 0.5
+      },
+      {
+       "document": "nist_ai_600_1_genai_profile.pdf",
+       "page": 23,
+       "score": 0.4919
+      }
+     ],
+     "latency_ms": 976
+    }
+   ]
   }
  ]
 }

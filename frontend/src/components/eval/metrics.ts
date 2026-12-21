@@ -124,13 +124,20 @@ export function latestPerConfig(
   });
 }
 
-/** The finished run of the same config just before `run`, to compare against. */
+/** The finished run before `run` that was measured the same way, to compare against. */
 export function previousRun(
   runs: EvalRunSummary[],
   run: EvalRunSummary,
 ): EvalRunSummary | undefined {
   const index = runs.findIndex((r) => r.id === run.id);
-  return runs
-    .slice(index + 1)
-    .find((r) => r.config_name === run.config_name && r.status === "done");
+  return runs.slice(index + 1).find((r) => r.status === "done" && measuredAlike(r, run));
+}
+
+/** Same config, same number of questions, and both judged or both retrieval-only. */
+function measuredAlike(a: EvalRunSummary, b: EvalRunSummary): boolean {
+  return (
+    a.config_name === b.config_name &&
+    a.question_count === b.question_count &&
+    Boolean(a.config.llm) === Boolean(b.config.llm)
+  );
 }

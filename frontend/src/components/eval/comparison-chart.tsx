@@ -60,6 +60,15 @@ function Legend({ series }: { series: Series[] }) {
   );
 }
 
+/** Whether the runs differ in question count or in the models that answered and judged. */
+function mixedSetups(runs: EvalRunSummary[]): boolean {
+  const sizes = new Set(runs.map((run) => run.question_count));
+  const models = new Set(
+    runs.filter((run) => run.config.llm).map((run) => `${run.config.llm} ${run.config.judge}`),
+  );
+  return sizes.size > 1 || models.size > 1;
+}
+
 /** Grouped bars: one group per metric, one bar per config's newest finished run. */
 export function ComparisonChart({
   runs,
@@ -87,6 +96,8 @@ export function ComparisonChart({
           Newest finished run of each config. Scores run from 0 to 1; higher is better.
           Retrieval-only runs have no judge scores, and their refusals come from the reranker
           guardrail alone.
+          {mixedSetups(runs) &&
+            " These runs differ in question count or models, so compare them with care: the Runs table and each run's details show both."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

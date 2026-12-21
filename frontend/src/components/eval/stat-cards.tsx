@@ -59,7 +59,7 @@ function StatCard({
       {value === null ? (
         <p className="text-xs text-muted-foreground">Not measured in this run</p>
       ) : before === null ? (
-        <p className="text-xs text-muted-foreground">No earlier run to compare</p>
+        <p className="text-xs text-muted-foreground">No earlier run measured the same way</p>
       ) : (
         <Delta metric={metric} value={value} before={before} />
       )}

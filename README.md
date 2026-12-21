@@ -13,7 +13,8 @@ answer quality measured on a 119-question test set instead of assumed.
   answered from the model's memory.
 - **Hybrid retrieval.** Dense vectors and BM25 keywords fused with reciprocal rank fusion, then a
   cross-encoder reranker: 94.9% of questions find the answering page in the top 5, against
-  65.3% for vector search alone.
+  65.3% for vector search alone. An independent LLM judge scores the answers 93.9% correct and
+  97.0% faithful to their sources (40-question subset).
 - **Evaluation dashboard.** Hit rate, MRR, refusal accuracy, LLM-judged correctness and
   faithfulness, latency and cost per config, with run history and the failing questions. A CI
   gate fails the build if retrieval quality drops.
@@ -139,8 +140,17 @@ Results on the 119 questions (hit rate and MRR over the 98 answerable ones):
 
 The vector row is a full run: gemini-3.5-flash-lite answers and judges, and latency is question
 to finished answer. The other rows are retrieval-only runs: no judge scores, refusals come from
-the reranker guardrail alone, and latency is retrieval alone (on a laptop CPU). LLM-judged runs
-of the hybrid configs are pending; the free-tier daily quota ran out.
+the reranker guardrail alone, and latency is retrieval alone (on a laptop CPU).
+
+LLM-judged runs of the two hybrid configs, on an evenly spaced 40-question subset (33
+answerable, 7 not covered; Groq's free tier allows 100 requests a day per model).
+`openai/gpt-oss-120b` answers, as on the live demo, and `qwen/qwen3.8-27b` judges, so no model
+grades its own answers. Latency is question to finished answer:
+
+| Config | Hit rate @5 | MRR | Refusal accuracy | Correctness | Faithfulness | p50 / p95 latency | Cost per question |
+|---|---|---|---|---|---|---|---|
+| Hybrid (the live demo) | 84.8% | 0.67 | 95.0% | 83.3% | 95.2% | 0.8 s / 1.4 s | $0.0008 |
+| Hybrid + rerank | **97.0%** | **0.86** | **100%** | **93.9%** | **97.0%** | 6.6 s / 9.6 s | $0.0008 |
 
 What the numbers say:
 - Keyword search matters on standards text full of identifiers ("MS-2.5-001", "PO.5.2"): adding
@@ -154,11 +164,20 @@ What the numbers say:
 - Most wrong answers are declines, not inventions: 21 of the vector config's 24 incorrect answers
   are "not covered" replies after retrieval missed the page. Faithfulness at 100% says the model
   stays within its sources, but the judge is the same small model, so read it as an upper bound.
+- With the reranker, none of the 33 answerable questions got a wrong answer: four got half credit
+  for leaving out a detail the reference includes, and all 7 out-of-scope questions were
+  declined. Without it, each of the three wrong answers follows a retrieval miss: two answerable
+  questions were declined and one was answered from the wrong passage. The model still declined
+  all 7 out-of-scope questions by itself, with no reranker guardrail.
+- The separate judge is strict rather than lenient: it took points off for a dropped qualifier
+  or a small claim the sources don't make. On Groq the LLM typically answers in under a second,
+  so reranking on the CPU is nearly all of hybrid + rerank's 6.6 s.
 
 ```bash
 cd backend
 uv run python -m eval.run --config configs/hybrid_rerank.yaml   # one config; prints the table
 uv run python -m eval.run --config hybrid --retrieval-only      # no LLM, no cost
+JUDGE_MODEL=qwen/qwen3.8-27b uv run python -m eval.run --config hybrid --limit 40   # the judged runs
 uv run python -m eval.gate                                      # the CI check below
 ```
 
@@ -236,8 +255,9 @@ records a new baseline).
 - English only: the embedding and reranker models are English models.
 - Reranking on CPU dominates latency (4-9 s per question before the LLM starts). A GPU, or a
   smaller reranker, would bring it under a second.
-- The LLM judge is the same small model that answers, so the faithfulness score is likely
-  lenient; LLM-judged runs of the hybrid configs are still to come (free-tier quota).
+- Judge scores for the hybrid configs rest on one LLM judge and 40 questions (33 answerable):
+  each answerable question is worth 3 points of correctness. The vector run was judged by the
+  model that answered it, so its faithfulness is likely lenient.
 - Test-set labels were re-checked for retrieval misses only, so hit rate may be slightly high.
 - One backend process: uploads are ingested in a background thread, not a job queue, and the rate
   limit is counted in memory. Embedded Qdrant (local dev) allows one process at a time.
@@ -303,7 +323,8 @@ be traced from the browser's network panel to the server log.
   accuracy, latency, cost and an LLM judge (correctness, faithfulness) with a fixed rubric; five
   YAML configs run from the CLI or the Evaluation page (stat cards with change vs the previous
   run, a comparison chart, run history and per-question results); a CI gate fails the build when
-  retrieval hit rate drops more than 3 points.
+  retrieval hit rate drops more than 3 points. LLM-judged runs of both hybrid configs on a
+  40-question subset (gpt-oss-120b answering, qwen3.8-27b judging).
 - Phase 5 (production polish): done and deployed. Per-IP rate limit on questions (429 with
   Retry-After, keyed on Cloudflare's `CF-Connecting-IP` on Render), upload type and size checks,
   request ids and JSON logs, cached query embeddings, models loaded at startup, interrupted
