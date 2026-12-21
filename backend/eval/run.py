@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from sqlmodel import Session, col, delete, select
 
 from app.answer.generator import clean_answer, is_not_covered, prompt_sources
-from app.answer.guardrails import should_refuse
+from app.answer.guardrails import score_check_on, should_refuse
 from app.config import get_settings
 from app.db import get_engine, init_db
 from app.llm.base import Usage, cost, get_llm
@@ -143,7 +143,7 @@ async def evaluate(run_id: str, question: EvalQuestion, ctx: RunContext) -> Eval
     result = retrieval_result(run_id, question, candidates, top_k)
     refused = should_refuse(mode, [c.score for c in candidates], ctx.min_score)
     if ctx.llm is None or ctx.judge is None:
-        result.refused = refused if mode == "hybrid_rerank" else None
+        result.refused = refused if score_check_on(mode, ctx.min_score) else None
     else:
         usage = Usage()
         answer, llm_seconds = await generate(ctx.llm, question.question, candidates, refused, usage)

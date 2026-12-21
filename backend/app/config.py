@@ -72,7 +72,9 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=64, ge=0)
     top_k: int = Field(default=5, gt=0)
     rerank_pool: int = Field(default=20, gt=0)
-    rerank_min_score: float = 0.2
+    # Decline with no LLM call when the best reranker score is under this; 0 (off) by default,
+    # because everyday wording of in-scope questions can score near 0 (README, "What failed").
+    rerank_min_score: float = Field(default=0.0, ge=0, le=1)
 
     eval_request_interval: float = Field(default=0.0, ge=0)
     eval_concurrency: int = Field(default=1, ge=1)

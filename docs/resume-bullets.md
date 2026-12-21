@@ -11,8 +11,10 @@ Pick three or four.
 - Built an evaluation harness and dashboard (hit rate, MRR, refusal accuracy, LLM-judged
   correctness and faithfulness, p50/p95 latency, cost per answer) comparing six retrieval and
   chunking configs; a retrieval-only CI gate fails the build on a drop of more than 3 points.
-- Declined out-of-scope questions before calling the LLM with a reranker-score guardrail (90.8%
-  refusal accuracy), and checked every citation against the sources the model was given.
+- Found that a reranker-score refusal threshold, harmless on the test set, would have declined 10
+  of 14 questions reworded in everyday language even though their answer was retrieved; moved
+  the decision to the LLM's not-covered rule (every out-of-scope question still declined) and
+  checked every citation against the sources the model was given.
 - Cut reranking latency 43% (7.5 s to 4.3 s p50) for a 3-point hit-rate cost by sizing the
   candidate pool, after measuring and rejecting int8 quantization (14% faster, reordered results).
 - Shipped production features: per-IP rate limiting, request ids with structured JSON logs,

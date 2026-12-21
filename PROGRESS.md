@@ -51,9 +51,18 @@ All phases pass. Optional follow-ups:
    comparison, would need several days of quota.
 2. Tesseract on this machine (`winget install --id UB-Mannheim.TesseractOCR`, the user's call)
    so the real-OCR test stops skipping.
-3. Guardrail false refusal seen 2026-12-21 in hybrid_rerank mode: "What is the minimum length for
-   a password used on its own?" was declined (max rerank score under 0.2) while "What is the
-   minimum password length?" is answered. Worth a look at the threshold or query rewriting.
+3. Done 2026-12-21: the false refusal of "What is the minimum length for a password used on its
+   own?" (best rerank score 0.195, threshold 0.2; the answer passage was retrieved at rank 3).
+   On the test set every answerable question's best score is >= 0.87, so the threshold looked
+   free; 20 test questions reworded in everyday language found their page for 14 (18 in the
+   original wording), and 10 of those 14 scored under 0.2 (down to 0.0007), while "tell me a
+   joke" scored 0.91. No threshold separates them, so RERANK_MIN_SCORE now defaults to 0 (off)
+   and the LLM's not-covered rule decides. Checked live with gpt-oss-120b: the password question
+   is answered (15 characters, cited); the 3 out-of-scope questions the check declined in the
+   judged run, and "tell me a joke", are declined by the LLM. "hi" now gets a greeting.
+4. Possible: add everyday-wording paraphrases to the test set (the current questions reuse the
+   documents' terms, so hit rate is best-case), and synonym help for retrieval ("used on its own"
+   vs "single-factor", "passkey" vs "syncable authenticator").
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

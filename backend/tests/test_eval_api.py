@@ -18,7 +18,12 @@ def test_configs_are_listed_simplest_first(client: TestClient) -> None:
     assert configs[2]["label"] == "Hybrid + rerank"
 
 
-def test_run_executes_in_the_background_and_reports_results(client: TestClient) -> None:
+def test_run_executes_in_the_background_and_reports_results(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RERANK_MIN_SCORE", "0.2")  # so retrieval alone declines u1
+    get_settings.cache_clear()
+
     response = client.post("/eval/runs", json={"config": "hybrid_rerank", "retrieval_only": True})
 
     assert response.status_code == 202

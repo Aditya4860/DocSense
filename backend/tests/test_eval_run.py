@@ -30,6 +30,13 @@ class GradingLLM(FakeLLM):
         usage.record(100, 20)
 
 
+@pytest.fixture(autouse=True)
+def score_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most tests here cover the reranker-score refusal, which is off by default."""
+    monkeypatch.setenv("RERANK_MIN_SCORE", "0.2")
+    get_settings.cache_clear()
+
+
 @pytest.fixture
 def llm(monkeypatch: pytest.MonkeyPatch) -> GradingLLM:
     fake = GradingLLM()
@@ -60,6 +67,19 @@ async def test_retrieval_only_run_scores_pages_and_guardrail_refusals() -> None:
     top = rows["q1"].retrieved[0]
     assert (top["document"], top["page"]) == ("guide.pdf", 2)
     assert rows["u1"].refused is True
+
+
+@pytest.mark.usefixtures("samples")
+async def test_without_a_threshold_a_retrieval_only_run_makes_no_refusal_decision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RERANK_MIN_SCORE", "0")
+    get_settings.cache_clear()
+
+    result = await run.run_config("hybrid_rerank", None, retrieval_only=True)
+
+    assert result.metrics["refusal_accuracy"] is None
+    assert stored_results(result.id)["u1"].refused is None
 
 
 @pytest.mark.usefixtures("samples")

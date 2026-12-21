@@ -32,11 +32,17 @@ def sanitize_source_text(text: str) -> str:
 
 
 def should_refuse(mode: RetrievalMode, scores: Sequence[float], min_score: float) -> bool:
-    """Skip the LLM when nothing was retrieved, or the best reranker score is too weak.
+    """Skip the LLM when nothing was retrieved, or the best reranker score is under `min_score`.
 
-    Only reranker scores are calibrated relevance probabilities, so the threshold applies to
-    `hybrid_rerank` mode alone; the other modes rely on the prompt's not-covered rule.
+    Otherwise the prompt's not-covered rule decides, which is all it does by default
+    (`min_score` 0): the reranker scores everyday wording of in-scope questions as low as
+    off-topic ones, so no threshold separates them.
     """
     if not scores:
         return True
-    return mode == "hybrid_rerank" and max(scores) < min_score
+    return score_check_on(mode, min_score) and max(scores) < min_score
+
+
+def score_check_on(mode: RetrievalMode, min_score: float) -> bool:
+    """Whether retrieval alone can decline: only reranker scores are relevance probabilities."""
+    return mode == "hybrid_rerank" and min_score > 0

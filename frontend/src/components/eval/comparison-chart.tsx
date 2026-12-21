@@ -94,8 +94,8 @@ export function ComparisonChart({
         <CardTitle>Configs compared</CardTitle>
         <CardDescription>
           Newest finished run of each config. Scores run from 0 to 1; higher is better.
-          Retrieval-only runs have no judge scores, and their refusals come from the reranker
-          guardrail alone.
+          Retrieval-only runs have no judge scores, and any refusals in them come from the
+          reranker score check alone.
           {mixedSetups(runs) &&
             " These runs differ in question count or models, so compare them with care: the Runs table and each run's details show both."}
         </CardDescription>

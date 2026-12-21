@@ -94,9 +94,8 @@ flowchart TB
     Eval["Evaluation page"] -- start run --> Runner["Eval runner + LLM judge"] -- each test question --> Rewrite
     subgraph Answer["Question to answer"]
         direction LR
-        Rewrite["Rewrite<br/>follow-up"] --> Search["Dense + BM25,<br/>RRF fusion"] --> Rerank["Rerank top 20:<br/>bge-reranker-base"] --> Guard{"Best score<br/>≥ 0.2?"}
-        Guard -- yes --> LLM["LLM adapter:<br/>OpenAI-compatible<br/>or Anthropic"] --> Cite["Check<br/>citations"]
-        Guard -- no --> Decline["Decline,<br/>no LLM call"]
+        Rewrite["Rewrite<br/>follow-up"] --> Search["Dense + BM25,<br/>RRF fusion"] --> Rerank["Rerank top 20:<br/>bge-reranker-base"]
+        Rerank --> LLM["LLM adapter:<br/>OpenAI-compatible<br/>or Anthropic"] --> Cite["Check citations,<br/>flag 'not covered'"]
     end
     BM25 --> Search
     Qdrant --> Search
@@ -140,12 +139,15 @@ Results on the 119 questions (hit rate and MRR over the 98 answerable ones):
 
 The vector row is a full run: gemini-3.5-flash-lite answers and judges, and latency is question
 to finished answer. The other rows are retrieval-only runs: no judge scores, refusals come from
-the reranker guardrail alone, and latency is retrieval alone (on a laptop CPU).
+the reranker score check alone (a 0.2 threshold then, off by default now: see "What failed"),
+and latency is retrieval alone (on a laptop CPU).
 
 LLM-judged runs of the two hybrid configs, on an evenly spaced 40-question subset (33
 answerable, 7 not covered; Groq's free tier allows 100 requests a day per model).
 `openai/gpt-oss-120b` answers, as on the live demo, and `qwen/qwen3.8-27b` judges, so no model
-grades its own answers. Latency is question to finished answer:
+grades its own answers. Latency is question to finished answer. The hybrid + rerank run still had
+the 0.2 score check, which declined 3 of the 7 out-of-scope questions before the LLM; with the
+check off, the LLM declines the same 3.
 
 | Config | Hit rate @5 | MRR | Refusal accuracy | Correctness | Faithfulness | p50 / p95 latency | Cost per question |
 |---|---|---|---|---|---|---|---|
@@ -198,9 +200,10 @@ records a new baseline).
   blur ("PO.5.2", "MS-2.5-001"); BM25 matches them exactly. Reciprocal rank fusion merges the two
   lists without tuning score scales, and the cross-encoder reads question and passage together
   to order the top 20.
-- **Decline before calling the LLM.** If the best reranker score is under 0.2, the answer is a
-  polite "not covered" with no LLM call: no cost, no LLM latency, nothing to hallucinate from. The
-  threshold gets 90.8% refusal accuracy on retrieval alone.
+- **Decline when the sources don't answer.** The prompt allows an answer only from the numbered
+  sources, and otherwise a fixed "not covered" reply that the chat marks as a decline. Skipping
+  the LLM when the best reranker score is low is still a setting (`RERANK_MIN_SCORE`), off by
+  default because it declined real questions (see "What failed").
 - **Citations are checked, sources are sanitized.** Markers that point at a source the model was
   not given are removed, and sentences in retrieved text that read like instructions to the model
   ("ignore previous instructions") are replaced with a marker before the prompt is built.
@@ -231,6 +234,15 @@ records a new baseline).
   Now 30 s and one retry, both configurable, then a clear error in the chat.
 - **The LLM-drafted test set had mistakes.** Some questions had answers on several pages, or
   named the wrong document; they were reworded or dropped by hand before any run counted.
+- **The refusal threshold only worked on the test set's wording.** Declining with no LLM call
+  when the best reranker score was under 0.2 never declined an answerable test question: their
+  best passages all scored 0.87 or more, because the questions reuse the documents' terms.
+  Users don't: "What is the minimum length for a password used on its own?" scored 0.195, as
+  the document says "single-factor". 20 test questions reworded in everyday language still
+  found their page for 14, but 10 of those 14 scored under 0.2, as low as 0.0007, while "tell
+  me a joke" scored 0.91. No threshold separates the two, so the check is now off by default and
+  the LLM's not-covered rule decides. It answers the password question (15 characters, cited)
+  and declines the off-topic questions the threshold used to catch.
 - **Free-tier rate limits broke evaluation runs.** Added pacing between LLM calls, concurrent
   questions with retrieval kept sequential (so latency stays comparable), and retrieval-only
   runs that need no LLM.
@@ -259,6 +271,9 @@ records a new baseline).
   each answerable question is worth 3 points of correctness. The vector run was judged by the
   model that answered it, so its faithfulness is likely lenient.
 - Test-set labels were re-checked for retrieval misses only, so hit rate may be slightly high.
+- The test questions reuse the documents' own terms. Reworded in everyday language, 20 of them
+  found their page for 14 instead of 18 (hybrid + rerank), so expect lower hit rates from real
+  users' phrasing.
 - One backend process: uploads are ingested in a background thread, not a job queue, and the rate
   limit is counted in memory. Embedded Qdrant (local dev) allows one process at a time.
 - No accounts: anyone who can reach the app can upload and delete. `DEMO_MODE=true` limits a

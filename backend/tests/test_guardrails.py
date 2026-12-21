@@ -1,9 +1,17 @@
-from app.answer.guardrails import REMOVED, sanitize_source_text, should_refuse
+from app.answer.guardrails import REMOVED, sanitize_source_text, score_check_on, should_refuse
 
 
 def test_refuses_when_nothing_was_retrieved() -> None:
     assert should_refuse("vector", [], 0.2)
     assert should_refuse("hybrid_rerank", [], 0.2)
+    assert should_refuse("hybrid_rerank", [], 0)
+
+
+def test_a_zero_threshold_leaves_every_decision_to_the_llm() -> None:
+    assert not should_refuse("hybrid_rerank", [0.0, 0.0007], 0)
+    assert not score_check_on("hybrid_rerank", 0)
+    assert score_check_on("hybrid_rerank", 0.2)
+    assert not score_check_on("hybrid", 0.2)
 
 
 def test_refuses_when_best_rerank_score_is_below_threshold() -> None:

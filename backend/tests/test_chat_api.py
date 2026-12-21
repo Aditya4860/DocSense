@@ -89,9 +89,11 @@ def test_follow_up_is_rewritten_before_searching(ready_client: TestClient, llm: 
     assert "Latest question: And the maximum?" in llm.calls[1][1].content
 
 
-def test_weak_retrieval_returns_not_covered_without_calling_the_llm(
+def test_with_a_threshold_weak_retrieval_is_declined_without_calling_the_llm(
     ready_client: TestClient, llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("RERANK_MIN_SCORE", "0.2")
+    get_settings.cache_clear()
     monkeypatch.setattr(pipeline, "get_reranker", lambda: FakeReranker(fixed=0.01))
 
     events = ask(ready_client, "What is the boiling point of mercury?")
@@ -101,6 +103,20 @@ def test_weak_retrieval_returns_not_covered_without_calling_the_llm(
     assert done["answer"] == NOT_COVERED
     assert done["not_covered"]
     assert llm.calls == []
+
+
+def test_without_a_threshold_a_low_rerank_score_still_reaches_the_llm(
+    ready_client: TestClient, llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RERANK_MIN_SCORE", "0")
+    get_settings.cache_clear()
+    monkeypatch.setattr(pipeline, "get_reranker", lambda: FakeReranker(fixed=0.0007))
+
+    done = ask(ready_client, "What counts as a session after someone logs in?")[-1][1]
+
+    assert len(llm.calls) == 1
+    assert not done["not_covered"]
+    assert done["cited"] == [1]
 
 
 def test_llm_not_covered_reply_is_flagged(ready_client: TestClient, llm: FakeLLM) -> None:
