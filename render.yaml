@@ -8,7 +8,7 @@ services:
     region: oregon
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /health
+    healthCheckPath: /health/live
     autoDeployTrigger: commit
     buildFilter:
       paths:
@@ -50,6 +50,6 @@ services:
         value: "0.71"
       - key: LLM_API_KEY
         sync: false
-      # JSON list with the Vercel address, e.g. ["https://docsense.vercel.app"]
+      # The Vercel address, e.g. https://docsense.vercel.app (several: separate with commas)
       - key: CORS_ORIGINS
         sync: false

@@ -255,9 +255,9 @@ CI builds this exact image and runs it inside 0.1 CPU and 512 MB before anything
 1. **Backend (Render)**: sign in with GitHub, choose *New > Blueprint* and pick this repository.
    `render.yaml` describes the service; Render asks for two values:
    - `LLM_API_KEY`: a [Groq](https://console.groq.com/keys) key (free tier)
-   - `CORS_ORIGINS`: the Vercel address from step 2, as a JSON list, e.g.
-     `["https://docsense.vercel.app"]` (enter `["http://localhost:3000"]` for now if Vercel
-     isn't set up yet, and change it under *Environment* later)
+   - `CORS_ORIGINS`: the Vercel address from step 2, e.g. `https://docsense.vercel.app`
+     (enter `http://localhost:3000` for now if Vercel isn't set up yet, and change it under
+     *Environment* later; several addresses are separated with commas)
 
    The first build takes several minutes (models and sample index). The API is then at
    `https://docsense-api.onrender.com` (or the name Render shows).

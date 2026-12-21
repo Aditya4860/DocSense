@@ -34,3 +34,9 @@ async def health() -> HealthResponse:
         demo_mode=settings.demo_mode,
         max_upload_mb=settings.max_upload_mb,
     )
+
+
+@router.get("/health/live")
+def live() -> dict[str, str]:
+    """For a host's health checks: answers at once, without asking Qdrant or the LLM provider."""
+    return {"status": "ok"}

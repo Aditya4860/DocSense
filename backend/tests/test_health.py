@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import health
 from tests.helpers import reset_caches
 
 
@@ -30,3 +31,14 @@ def test_cors_allows_frontend_origin(client: TestClient) -> None:
     response = client.get("/health", headers={"Origin": "http://localhost:3000"})
 
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_liveness_answers_without_asking_the_llm_provider(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fail() -> str:
+        raise AssertionError("the LLM provider was contacted")
+
+    monkeypatch.setattr(health, "llm_state", fail)
+
+    assert client.get("/health/live").json() == {"status": "ok"}

@@ -80,7 +80,7 @@ jobs:
       LIMITS: --memory=512m --memory-swap=512m --cpus=0.1
       DEMO_ENV: >-
         -e RETRIEVAL_MODE=hybrid -e DEMO_MODE=true -e MODEL_THREADS=1 -e HF_HUB_OFFLINE=1
-        -e LOG_FORMAT=text
+        -e LOG_FORMAT=text -e CORS_ORIGINS=https://docsense.vercel.app/
     steps:
       - uses: actions/checkout@v4
       - name: Build with the samples baked in and no reranker
@@ -103,7 +103,7 @@ jobs:
       - name: The API starts and serves the demo within the limits
         run: |
           docker run -d --name api -p 8000:10000 -e PORT=10000 $LIMITS $DEMO_ENV docsense-render
-          for i in $(seq 1 60); do curl -sf localhost:8000/health && break; sleep 5; done
+          for i in $(seq 1 60); do curl -sf localhost:8000/health/live && break; sleep 5; done
           curl -sf localhost:8000/health
           curl -sf localhost:8000/documents | python3 -c "import json,sys; d=json.load(sys.stdin); \
             assert len(d) == 6 and {x['status'] for x in d} == {'ready'}, d; print(len(d), 'ready')"

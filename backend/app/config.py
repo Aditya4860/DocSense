@@ -1,17 +1,37 @@
 """Application settings, read from environment variables (and `.env` files)."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from limits import parse
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 LLMProvider = Literal["openai_compat", "anthropic"]
 RetrievalMode = Literal["vector", "hybrid", "hybrid_rerank"]
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def split_origins(text: str) -> list[object]:
+    text = text.strip()
+    if not text.startswith("["):
+        return list(text.split(","))
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"not a valid JSON list: {text}") from exc
+    return parsed if isinstance(parsed, list) else [parsed]
+
+
+def clean_origin(item: object) -> str:
+    """An origin is scheme and host only: a trailing slash would never match a browser's."""
+    origin = str(item).strip().strip("\"'").rstrip("/")
+    if not origin.startswith(("http://", "https://")):
+        raise ValueError(f"{origin!r} is not an address like https://docsense.vercel.app")
+    return origin
 
 
 class Settings(BaseSettings):
@@ -61,7 +81,8 @@ class Settings(BaseSettings):
     storage_dir: Path = BACKEND_DIR / "storage"
     samples_dir: Path = BACKEND_DIR / "data" / "samples"
     max_upload_mb: int = Field(default=20, gt=0)
-    cors_origins: list[str] = ["http://localhost:3000"]
+    # Browser origins allowed to call the API: comma-separated or a JSON list.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
     demo_mode: bool = False
     rate_limit: str = "20/minute"
     load_samples_on_startup: bool = False
@@ -74,6 +95,15 @@ class Settings(BaseSettings):
     def _anchor_relative_paths(cls, path: Path) -> Path:
         """Relative paths are taken from the backend folder, whatever the working dir."""
         return path if path.is_absolute() else BACKEND_DIR / path
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_origins(cls, value: object) -> list[str]:
+        """Accept `https://a.app, https://b.app` as well as `["https://a.app"]`."""
+        items = split_origins(value) if isinstance(value, str) else value
+        if not isinstance(items, list):
+            raise ValueError("expected addresses such as https://docsense.vercel.app")
+        return [clean_origin(item) for item in items if str(item).strip()]
 
     @field_validator("rate_limit")
     @classmethod
