@@ -147,8 +147,16 @@ def test_an_everyday_rewording_must_expect_its_originals_page(tmp_path: Path) ->
         load_testset(write_jsonl(tmp_path / "page.jsonl", [good, reworded | {"page": 3}]))
     with pytest.raises(ValueError, match="same page as q9"):
         load_testset(write_jsonl(tmp_path / "gone.jsonl", [good, reworded | {"rewords": "q9"}]))
-    with pytest.raises(ValueError, match="names the one it rewords"):
-        EvalQuestion.model_validate(reworded | {"rewords": None})
+    with pytest.raises(ValueError, match="only an everyday-wording question rewords"):
+        EvalQuestion.model_validate(reworded | {"wording": "document"})
+
+
+def test_an_everyday_question_need_not_reword_another() -> None:
+    fresh = {"id": "d1", "question": "Plain Q?", "answer": "A.", "document": "a.pdf", "page": 7}
+
+    question = EvalQuestion.model_validate(fresh | {"wording": "everyday"})
+
+    assert (question.wording, question.rewords) == ("everyday", None)
 
 
 def test_spread_picks_evenly_spaced_questions() -> None:
@@ -208,6 +216,32 @@ async def test_drafting_resumes_where_the_file_stops(
     assert [d["id"] for d in drafts] == ["q001", "q002", "u001"]
     assert (drafts[1]["document"], drafts[1]["page"]) != ("a.pdf", 1)
     assert drafts[2] == {"id": "u001", "question": "Pizza?", "answerable": False}
+
+
+async def test_everyday_drafts_skip_pages_the_testset_uses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = [("a.pdf", 1, "used"), ("a.pdf", 2, "free"), ("b.pdf", 3, "free too")]
+    monkeypatch.setattr(testset, "sample_chunks", lambda: rows)
+    monkeypatch.setattr(
+        testset,
+        "TESTSET_PATH",
+        write_jsonl(
+            tmp_path / "set.jsonl",
+            [{"id": "q1", "question": "Q?", "answer": "A.", "document": "a.pdf", "page": 1}],
+        ),
+    )
+    llm = QueueLLM(['{"question": "Plain?", "answer": "Yes."}'] * 2)
+    monkeypatch.setattr(testset, "get_llm", lambda model="": llm)
+    out = tmp_path / "drafts.jsonl"
+
+    await write_drafts(out, count=5, unanswerable=3, seed=0, model="m", everyday=True)
+
+    drafts = read_drafts(out)
+    assert [d["id"] for d in drafts] == ["d001", "d002"]
+    assert {(d["document"], d["page"]) for d in drafts} == {("a.pdf", 2), ("b.pdf", 3)}
+    assert all(d["wording"] == "everyday" for d in drafts)
+    assert "plain words" in llm.calls[0][0].content
 
 
 def test_gate_allows_a_drop_up_to_the_tolerance() -> None:

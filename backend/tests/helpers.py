@@ -19,6 +19,7 @@ from app.rate_limit import limiter
 from app.retrieval.bm25 import tokenize
 from app.retrieval.pipeline import query_vector
 from app.retrieval.reranker import get_reranker
+from app.retrieval.synonyms import get_synonyms
 from app.vector_store import close_qdrant
 from eval.testset import EvalQuestion
 
@@ -53,6 +54,7 @@ def reset_caches() -> None:
         get_llm,
         get_reranker,
         query_vector,
+        get_synonyms,
     ):
         cached.cache_clear()
 
@@ -148,12 +150,14 @@ class FakeLLM:
 
 
 class FakeReranker:
-    """Scores by the share of query terms found in the text, or a fixed score."""
+    """Scores by the share of query terms found in the text, or a fixed score; records queries."""
 
     def __init__(self, fixed: float | None = None) -> None:
         self.fixed = fixed
+        self.queries: list[str] = []
 
     def score(self, query: str, texts: Sequence[str]) -> list[float]:
+        self.queries.append(query)
         terms = set(tokenize(query))
         return [
             self.fixed if self.fixed is not None else len(terms & set(tokenize(t))) / len(terms)

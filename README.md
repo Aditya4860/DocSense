@@ -1,7 +1,7 @@
 # DocSense
 
 Ask questions about your PDFs and get answers that cite the exact page, with retrieval and
-answer quality measured on a 214-question test set instead of assumed.
+answer quality measured on a 243-question test set instead of assumed.
 
 **Live demo:** [doc-sense-beryl.vercel.app](https://doc-sense-beryl.vercel.app) (free hosting: after
 15 quiet minutes the server sleeps, and the next visit takes about a minute to wake it).
@@ -13,8 +13,9 @@ answer quality measured on a 214-question test set instead of assumed.
   answered from the model's memory.
 - **Hybrid retrieval.** Dense vectors and BM25 keywords fused with reciprocal rank fusion, then a
   cross-encoder reranker: 94.9% of questions find the answering page in the top 5, against
-  65.3% for vector search alone, and 77.9% when the questions are reworded in everyday language. An independent LLM judge scores the answers 93.9% correct and
-  97.0% faithful to their sources (40-question subset).
+  65.3% for vector search alone, and 84.7% of questions asked in everyday language, with a
+  synonym list adding the documents' terms. An independent LLM judge scores the answers 93.9%
+  correct and 97.0% faithful to their sources (40-question subset).
 - **Evaluation dashboard.** Hit rate, MRR, refusal accuracy, LLM-judged correctness and
   faithfulness, latency and cost per config, with run history and the failing questions. A CI
   gate fails the build if retrieval quality drops.
@@ -94,7 +95,7 @@ flowchart TB
     Eval["Evaluation page"] -- start run --> Runner["Eval runner + LLM judge"] -- each test question --> Rewrite
     subgraph Answer["Question to answer"]
         direction LR
-        Rewrite["Rewrite<br/>follow-up"] --> Search["Dense + BM25,<br/>RRF fusion"] --> Rerank["Rerank top 20:<br/>bge-reranker-base"]
+        Rewrite["Rewrite<br/>follow-up"] --> Search["Dense + BM25<br/>(+ synonym terms),<br/>RRF fusion"] --> Rerank["Rerank top 20:<br/>bge-reranker-base"]
         Rerank --> LLM["LLM adapter:<br/>OpenAI-compatible<br/>or Anthropic"] --> Cite["Check citations,<br/>flag 'not covered'"]
     end
     BM25 --> Search
@@ -107,10 +108,11 @@ its numbers describe what users get. Every LLM call goes through one provider in
 
 ## Evaluation
 
-Quality is measured, not assumed. `backend/data/testset.jsonl` holds 214 questions over the six
+Quality is measured, not assumed. `backend/data/testset.jsonl` holds 243 questions over the six
 sample PDFs: 98 with the page that answers them, 21 the documents don't cover (about half
-near-domain, such as vendor certifications or other laws, and half everyday questions), and 95
-of the 98 again in everyday wording. The first 119 were drafted by an LLM from random chunks
+near-domain, such as vendor certifications or other laws, and half everyday questions), 95 of
+the 98 again in everyday wording, and 29 more everyday questions about other pages. The first
+119 were drafted by an LLM from random chunks
 (`python -m eval.testset`), then hand-checked: questions whose answer appears on several pages,
 or that named the wrong document, were dropped or reworded.
 
@@ -122,36 +124,53 @@ incident response guide", where several documents could answer), and identifiers
 question is about one. Each keeps its original's page (`"wording": "everyday"`,
 `"rewords": "q006"`); 3 of 98 were dropped because another page answers them as well.
 
+The last 29 are the held-out check for the synonym list (see "Design decisions"), which was
+written with the rewordings in view. They were drafted after the list was frozen, by a second
+model told to avoid the documents' terms (`python -m eval.testset --everyday`), from pages no
+other question uses, and hand-checked before any retrieval ran: 16 of 45 drafts were dropped,
+most because another page answers them too.
+
 Each config in `backend/eval/configs/` is run over the whole set with the same retrieval,
 guardrail, prompt and citation code the chat uses:
 
 | Metric | How it is measured |
 |---|---|
 | Hit rate @5 | the expected page is among the 5 retrieved chunks (questions in the documents' wording) |
-| Everyday hit rate @5 | the same, for the everyday rewordings |
+| Everyday hit rate @5 | the same, for the 124 everyday questions (95 rewordings, 29 held out) |
 | MRR | 1 / rank of the first chunk from the expected page (documents' wording) |
 | Answer correctness | LLM judge with a fixed 0/1/2 rubric against the reference answer; declining an answerable question scores 0 |
 | Faithfulness | LLM judge: is every claim backed by the retrieved sources |
 | Refusal accuracy | answered when covered, declined when not |
 | p50 / p95 latency | question to finished answer (retrieval alone in retrieval-only runs) |
 
-Results (hit rate and MRR over the 98 answerable questions in the documents' wording; everyday
-hit rate over their 95 rewordings):
+Results, from retrieval-only runs over all 243 questions (hit rate and MRR over the 98
+answerable questions in the documents' wording, everyday hit rate over the 124 everyday ones,
+latency of retrieval alone on a laptop CPU):
 
-| Config | Hit rate @5 | Everyday hit rate @5 | MRR | Refusal accuracy | Correctness | Faithfulness | p50 / p95 latency |
-|---|---|---|---|---|---|---|---|
-| Vector | 65.3% | 68.4% | 0.50 | 82.4% | 72.4% | 100% | 3.2 s / 7.9 s |
-| Hybrid (vector + BM25, RRF) | 83.7% | 72.6% | 0.64 | | | | 25 ms / 33 ms |
-| Hybrid + rerank | **94.9%** | **77.9%** | **0.83** | 90.8% | | | 7.5 s / 8.5 s |
-| Hybrid + rerank, 10 candidates | 91.8% | 75.8% | 0.80 | 90.8% | | | 4.3 s / 4.7 s |
-| Hybrid + rerank, 256-token chunks | 93.9% | 77.9% | 0.81 | 90.8% | | | 5.5 s / 7.0 s |
-| Hybrid + rerank, 128-token chunks | 86.7% | 74.7% | 0.77 | 93.3% | | | 2.9 s / 3.6 s |
+| Config | Hit rate @5 | Everyday hit rate @5 | MRR | p50 / p95 latency |
+|---|---|---|---|---|
+| Vector | 65.3% | 66.9% | 0.50 | 15 ms / 19 ms |
+| Hybrid (vector + BM25, RRF), no synonyms | 83.7% | 71.8% | 0.64 | 18 ms / 23 ms |
+| Hybrid | 83.7% | 75.0% | 0.64 | 20 ms / 24 ms |
+| Hybrid + rerank, no synonyms | 94.9% | 79.0% | 0.83 | 6.8 s / 7.9 s |
+| Hybrid + rerank | **94.9%** | 84.7% | **0.83** | 6.8 s / 7.7 s |
+| Hybrid + rerank, 10 candidates | 92.9% | **85.5%** | 0.81 | 3.6 s / 4.1 s |
+| Hybrid + rerank, 256-token chunks | 93.9% | 84.7% | 0.82 | 4.3 s / 4.9 s |
+| Hybrid + rerank, 128-token chunks | 86.7% | 80.6% | 0.78 | 2.4 s / 2.9 s |
 
-The vector row is a full run: gemini-3.5-flash-lite answers and judges, and latency is question
-to finished answer. The other rows are retrieval-only runs: no judge scores, refusals come from
-the reranker score check alone (a 0.2 threshold then, off by default now: see "What failed"),
-and latency is retrieval alone (on a laptop CPU). The everyday column comes from retrieval-only
-runs over all 214 questions, which reproduced the hit rate and MRR of every row exactly.
+The everyday column split into the rewordings, which the synonym list was written alongside,
+and the 29 held-out questions (questions that found their page):
+
+| Config | Documents' wording (98) | Rewordings (95) | Held out (29) |
+|---|---|---|---|
+| Hybrid, no synonyms | 82 | 69 | 20 |
+| Hybrid | 82 | 74 | 19 |
+| Hybrid + rerank, no synonyms | 93 | 74 | 24 |
+| Hybrid + rerank | 93 | 80 | 25 |
+
+A full run of the vector config on the first 119 questions, with gemini-3.5-flash-lite answering
+and judging its own answers, scored 72.4% correct, 100% faithful and 82.4% refusal accuracy
+(3.2 s / 7.9 s from question to finished answer).
 
 LLM-judged runs of the two hybrid configs, on 40 questions evenly spaced through the original 119 (33
 answerable, 7 not covered; Groq's free tier allows 100 requests a day per model).
@@ -168,16 +187,21 @@ check off, the LLM declines the same 3.
 What the numbers say:
 - Keyword search matters on standards text full of identifiers ("MS-2.5-001", "PO.5.2"): adding
   BM25 lifts hit rate by 18 points.
-- Much of that gain depends on the question using the documents' words. Reworded in everyday
-  language, the same questions find their page 17 points less often with hybrid + rerank
-  (94.9% to 77.9%), and BM25 adds 4 points instead of 18. Vector search alone does slightly
-  better on everyday wording (68.4% against 65.3%): embeddings match meaning, and plain
-  questions drop the identifiers they blur. The reranker still adds 5 points.
+- Much of that gain depends on the question using the documents' words. In everyday language,
+  and without the synonym list, questions find their page 16 points less often with hybrid +
+  rerank (94.9% to 79.0%), and BM25 adds 5 points instead of 18. Vector search alone does
+  slightly better on everyday wording (66.9% against 65.3%): embeddings match meaning, and
+  plain questions drop the identifiers they blur. The reranker still adds 7 points.
+- The synonym list closes part of that gap where it anticipated the wording, and little more.
+  On the 95 rewordings it was written alongside, hybrid + rerank finds 80 pages instead of 74,
+  and hybrid 74 instead of 69; no question in the documents' wording lost its page in any
+  config. On the 29 held-out questions the difference is noise (25 instead of 24 with the
+  reranker, 19 instead of 20 without): only 11 of them contain a phrase from the list at all.
 - The cross-encoder reranker is the largest single gain (+11 points, MRR 0.64 to 0.83), and the
   most expensive step: scoring 20 passages of 512 tokens takes ~7 s on this CPU.
-- Two ways to make reranking cheaper: score fewer candidates (10 instead of 20: 3 points of hit
-  rate for 43% less latency) or smaller chunks, which split answers across chunks (256 tokens:
-  1 point for 28% less latency; 128 tokens: 8 points). Dynamic int8 quantization of the reranker
+- Two ways to make reranking cheaper: score fewer candidates (10 instead of 20: 2 points of hit
+  rate for 47% less latency, and no loss on everyday wording) or smaller chunks, which split
+  answers across chunks (256 tokens: 1 point for 37% less latency; 128 tokens: 8 points). Dynamic int8 quantization of the reranker
   was tried and dropped: 14% faster on this CPU, and it reordered the top results.
 - Most wrong answers are declines, not inventions: 21 of the vector config's 24 incorrect answers
   are "not covered" replies after retrieval missed the page. Faithfulness at 100% says the model
@@ -216,6 +240,14 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   blur ("PO.5.2", "MS-2.5-001"); BM25 matches them exactly. Reciprocal rank fusion merges the two
   lists without tuning score scales, and the cross-encoder reads question and passage together
   to order the top 20.
+- **A synonym list for keyword search and the reranker, not the embedding.** People say
+  "passkey" where the standard says "syncable authenticator". `backend/data/synonyms.yaml` maps
+  114 of the documents' terms to everyday phrases; when a question contains one, the term is
+  appended to the query that BM25 and the cross-encoder see. The embedding gets the question as
+  asked: expanding it too lost 2 questions in the documents' wording without the reranker, and 2
+  everyday ones with it (measured on the rewordings, before the held-out questions). The list
+  belongs to the sample documents: point `SYNONYMS_FILE` at your own, or leave it empty to turn
+  expansion off.
 - **Decline when the sources don't answer.** The prompt allows an answer only from the numbered
   sources, and otherwise a fixed "not covered" reply that the chat marks as a decline. Skipping
   the LLM when the best reranker score is low is still a setting (`RERANK_MIN_SCORE`), off by
@@ -244,12 +276,18 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   whose cells missed most of the text inside them, so that text was lost. A detected table is now kept only if its cells hold 80%
   of the words inside its box.
 - **Reranking takes ~7 s on a laptop CPU.** Dynamic int8 quantization was 14% faster but changed
-  the order of the top results, so it was dropped. Scoring 10 candidates instead of 20 is 43%
-  faster for 3 points of hit rate; it is a setting (`RERANK_POOL`).
+  the order of the top results, so it was dropped. Scoring 10 candidates instead of 20 is 47%
+  faster for 2 points of hit rate; it is a setting (`RERANK_POOL`).
 - **A stalled LLM provider held the answer stream for 3 minutes** (60 s timeout, 3 attempts).
   Now 30 s and one retry, both configurable, then a clear error in the chat.
 - **The LLM-drafted test set had mistakes.** Some questions had answers on several pages, or
   named the wrong document; they were reworded or dropped by hand before any run counted.
+- **The synonym list mostly helped the questions it was written alongside.** It gained 6 points
+  on the everyday rewordings and nothing measurable on 29 fresh questions from another model. A
+  hand-written list matches the phrases its author thought of; new questions describe the same
+  idea in other words ("confidently give wrong answers" for confabulation), and a list shared by
+  six documents can add the wrong sense ("recovery code" pulled in the CSF's Recover function).
+  It stays on because it never cost a question, but it is not the fix for the vocabulary gap.
 - **The refusal threshold only worked on the test set's wording.** Declining with no LLM call
   when the best reranker score was under 0.2 never declined an answerable test question: their
   best passages all scored 0.87 or more, because the questions reuse the documents' terms.
@@ -288,9 +326,11 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   model that answered it, so its faithfulness is likely lenient.
 - Test-set labels were re-checked for retrieval misses only, so hit rate may be slightly high.
 - The everyday rewordings were written by one person and, like the rest of the set, re-checked
-  for retrieval misses only. They show the size of the vocabulary gap (17 points for hybrid +
-  rerank), not how real users phrase every question. Nothing closes the gap yet: query
-  expansion or a synonym list would be the next step.
+  for retrieval misses only. They show the size of the vocabulary gap (16 points for hybrid +
+  rerank without synonyms), not how real users phrase every question. The synonym list narrows
+  it only for wording it anticipated; asking the LLM to restate the question in the documents'
+  terms before searching (one more call per question) is the next thing to measure, and 29
+  held-out questions can only show large effects.
 - One backend process: uploads are ingested in a background thread, not a job queue, and the rate
   limit is counted in memory. Embedded Qdrant (local dev) allows one process at a time.
 - No accounts: anyone who can reach the app can upload and delete. `DEMO_MODE=true` limits a
@@ -351,10 +391,10 @@ be traced from the browser's network panel to the server log.
   history, document scope, feedback and copy; a documents page with drag-and-drop upload,
   live status and delete; dark mode and a tabbed mobile layout. Screenshots in
   `docs/screenshots/`.
-- Phase 4 (evaluation): done. A hand-checked 214-question test set (95 of them everyday
-  rewordings), hit rate @5 for both wordings, MRR, refusal
-  accuracy, latency, cost and an LLM judge (correctness, faithfulness) with a fixed rubric; five
-  YAML configs run from the CLI or the Evaluation page (stat cards with change vs the previous
+- Phase 4 (evaluation): done. A hand-checked 243-question test set (95 everyday rewordings and 29
+  held-out everyday questions), hit rate @5 for both wordings, MRR, refusal
+  accuracy, latency, cost and an LLM judge (correctness, faithfulness) with a fixed rubric; eight
+  YAML configs (two with the synonym list off) run from the CLI or the Evaluation page (stat cards with change vs the previous
   run, a comparison chart, run history and per-question results); a CI gate fails the build when
   either retrieval hit rate drops more than 3 points. LLM-judged runs of both hybrid configs on a
   40-question subset (gpt-oss-120b answering, qwen3.8-27b judging).

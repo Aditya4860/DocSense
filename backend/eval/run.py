@@ -23,6 +23,7 @@ from app.llm.base import Usage, cost, get_llm
 from app.llm.prompts import NOT_COVERED, answer_messages, format_sources
 from app.models import EvalResult, EvalRun, EvalRunStatus, utcnow
 from app.retrieval.pipeline import SearchSpace, query_vector, retrieve
+from app.retrieval.synonyms import Synonyms, get_synonyms
 from app.retrieval.vector import Candidate
 from app.vector_store import close_qdrant
 from eval.config import EvalConfig, load_config
@@ -42,6 +43,7 @@ class RunContext:
     llm: PacedLLM | None
     judge: PacedLLM | None
     min_score: float
+    synonyms: Synonyms | None
     # Retrieval is CPU-bound: one question at a time, so concurrency doesn't skew its latency.
     retrieval_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -56,7 +58,12 @@ def check_documents(questions: Sequence[EvalQuestion]) -> None:
 def create_run(config: EvalConfig, questions: Sequence[EvalQuestion], retrieval_only: bool) -> str:
     settings = get_settings()
     llm = None if retrieval_only or config.llm is None else config.llm or settings.llm_model
-    stored = config.model_dump() | {"llm": llm, "judge": settings.judge_model or llm}
+    synonyms = config.synonyms and get_synonyms() is not None
+    stored = config.model_dump() | {
+        "llm": llm,
+        "judge": settings.judge_model or llm,
+        "synonyms": synonyms,
+    }
     run = EvalRun(config_name=config.name, config=stored, question_count=len(questions))
     with Session(get_engine()) as session:
         session.add(run)
@@ -69,13 +76,14 @@ def build_context(run: EvalRun, config: EvalConfig, rebuild: bool) -> RunContext
     space = ensure_index(config, sample_pdfs(), rebuild)
     # Every run embeds its questions afresh, so a config run second doesn't time cache hits.
     query_vector.cache_clear()
+    synonyms = get_synonyms() if config.synonyms else None
     model, judge_model = run.config.get("llm"), run.config.get("judge")
     if not model:
-        return RunContext(config, space, None, None, settings.rerank_min_score)
+        return RunContext(config, space, None, None, settings.rerank_min_score, synonyms)
     pacer = Pacer(settings.eval_request_interval)
     llm = PacedLLM(get_llm(model), pacer)
     judge = PacedLLM(get_llm(judge_model or model), pacer)
-    return RunContext(config, space, llm, judge, settings.rerank_min_score)
+    return RunContext(config, space, llm, judge, settings.rerank_min_score, synonyms)
 
 
 def retrieval_result(
@@ -138,7 +146,7 @@ async def evaluate(run_id: str, question: EvalQuestion, ctx: RunContext) -> Eval
     async with ctx.retrieval_lock:
         started = time.perf_counter()
         candidates = await asyncio.to_thread(
-            retrieve, ctx.space, question.question, mode, top_k, None, pool
+            retrieve, ctx.space, question.question, mode, top_k, None, pool, ctx.synonyms
         )
         seconds = time.perf_counter() - started
     result = retrieval_result(run_id, question, candidates, top_k)

@@ -5,6 +5,7 @@ Each line of `data/testset.jsonl` is one question: the page that answers it, or
     uv run python -m eval.testset --count 100 --unanswerable 20
 then read `data/testset_draft.jsonl`, fix or drop questions, and copy the good ones over.
 Drafts are saved as they arrive; rerun the same command to continue after a quota error.
+`--everyday` drafts plain-language questions from pages the test set doesn't use yet.
 """
 
 import argparse
@@ -47,6 +48,25 @@ matter, a bare figure caption), reply {"skip": true}.
 
 Reply with JSON only: {"question": "...", "answer": "..."} or {"skip": true}"""
 
+EVERYDAY_SYSTEM_PROMPT = """You write evaluation questions for a document question-answering \
+system, asked the way people who have never read the documents would ask them.
+
+You get the list of documents in the collection and one passage from one of them. Write one \
+question that this passage answers on its own, in the plain words of someone who doesn't know \
+the documents' vocabulary (a small-business owner, a developer, a manager, a curious user), \
+and a short reference answer taken from the passage.
+
+Rules:
+- Ask about a specific fact, requirement, number, definition or recommendation in the passage.
+- Don't use the passage's technical terms, acronyms or defined names; describe what they mean \
+in everyday words instead.
+- Don't name the document, its sections or its identifiers.
+- The reference answer is one or two sentences and uses only facts from the passage.
+- If the passage has no substantive content (table of contents, references, index, front \
+matter, a bare figure caption), reply {"skip": true}.
+
+Reply with JSON only: {"question": "...", "answer": "..."} or {"skip": true}"""
+
 UNANSWERABLE_SYSTEM_PROMPT = """You write evaluation questions that a document collection does \
 NOT answer.
 
@@ -65,8 +85,8 @@ class EvalQuestion(BaseModel):
     document: str | None = None
     page: int | None = None
     answerable: bool = True
-    # "document": phrased in the documents' own terms; "everyday": the question `rewords`
-    # asked in plain words, as someone who hasn't read the documents would ask it.
+    # "document": phrased in the documents' own terms; "everyday": in plain words, as someone
+    # who hasn't read the documents would ask. `rewords` names the question it rephrases, if any.
     wording: Literal["document", "everyday"] = "document"
     rewords: str | None = None
 
@@ -74,8 +94,8 @@ class EvalQuestion(BaseModel):
     def _answerable_has_source(self) -> Self:
         if self.answerable and not (self.answer and self.document and self.page):
             raise ValueError(f"{self.id}: an answerable question needs answer, document, page")
-        if (self.wording == "everyday") != (self.rewords is not None):
-            raise ValueError(f"{self.id}: an everyday-wording question names the one it rewords")
+        if self.rewords is not None and self.wording != "everyday":
+            raise ValueError(f"{self.id}: only an everyday-wording question rewords another")
         return self
 
 
@@ -138,9 +158,11 @@ def sample_chunks() -> list[Row]:
         return [(name, page, text) for name, page, text in session.exec(query).all()]
 
 
-def draft_messages(documents: Sequence[str], passage: str) -> list[ChatMessage]:
+def draft_messages(
+    documents: Sequence[str], passage: str, system_prompt: str = DRAFT_SYSTEM_PROMPT
+) -> list[ChatMessage]:
     user = f"Documents: {', '.join(documents)}\n\nPassage:\n{passage}"
-    return [ChatMessage("system", DRAFT_SYSTEM_PROMPT), ChatMessage("user", user)]
+    return [ChatMessage("system", system_prompt), ChatMessage("user", user)]
 
 
 def unanswerable_messages(
@@ -157,6 +179,7 @@ async def draft_answerable(
     count: int,
     rng: random.Random,
     done_pages: Collection[tuple[str, int]] = (),
+    system_prompt: str = DRAFT_SYSTEM_PROMPT,
 ) -> AsyncIterator[dict[str, Any]]:
     """Yield up to `count` drafts from pages not in `done_pages`, one LLM call per passage."""
     documents = sorted({row[0] for row in rows})
@@ -167,7 +190,8 @@ async def draft_answerable(
         if (document, page) in done_pages:
             continue
         try:
-            reply = parse_json_reply(await llm.ask(draft_messages(documents, text), Usage()))
+            messages = draft_messages(documents, text, system_prompt)
+            reply = parse_json_reply(await llm.ask(messages, Usage()))
         except ValueError:
             continue
         if reply.get("skip") or not reply.get("question") or not reply.get("answer"):
@@ -202,24 +226,40 @@ def read_drafts(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in lines if line.strip()]
 
 
-async def write_drafts(out: Path, count: int, unanswerable: int, seed: int, model: str) -> None:
-    """Append drafts to `out` as they arrive, continuing from any drafts already there."""
+def testset_pages(path: Path) -> set[tuple[str, int]]:
+    if not path.exists():
+        return set()
+    return {(q.document, q.page) for q in load_testset(path) if q.document and q.page}
+
+
+async def write_drafts(
+    out: Path, count: int, unanswerable: int, seed: int, model: str, everyday: bool = False
+) -> None:
+    """Append drafts to `out` as they arrive, continuing from any drafts already there.
+
+    Everyday drafts come from pages the test set doesn't use, with no unanswerable ones.
+    """
     rows = sample_chunks()
     if not rows:
         raise SystemExit("No sample chunks found: run `python -m app.ingest.load_samples` first.")
     existing = read_drafts(out)
     answerable = [d for d in existing if d["answerable"]]
     done_pages = {(d["document"], d["page"]) for d in answerable}
+    if everyday:
+        done_pages |= testset_pages(TESTSET_PATH)
+    prefix = "d" if everyday else "q"
+    prompt = EVERYDAY_SYSTEM_PROMPT if everyday else DRAFT_SYSTEM_PROMPT
+    labels = {"wording": "everyday"} if everyday else {}
     rng = random.Random(seed)
     llm = PacedLLM(get_llm(model), Pacer(get_settings().eval_request_interval))
     with out.open("a", encoding="utf-8") as sink:
         n = len(answerable)
-        async for item in draft_answerable(llm, rows, count - n, rng, done_pages):
+        async for item in draft_answerable(llm, rows, count - n, rng, done_pages, prompt):
             n += 1
-            sink.write(json.dumps({"id": f"q{n:03d}"} | item) + "\n")
+            sink.write(json.dumps({"id": f"{prefix}{n:03d}"} | item | labels) + "\n")
             sink.flush()
             print(f"{n}/{count} {item['document']} p.{item['page']}: {item['question']}")
-        if len(existing) == len(answerable):
+        if not everyday and len(existing) == len(answerable):
             drafted = await draft_unanswerable(llm, rows, unanswerable, rng)
             for i, item in enumerate(drafted, start=1):
                 sink.write(json.dumps({"id": f"u{i:03d}"} | item) + "\n")
@@ -232,9 +272,14 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--model", default="", help="default: JUDGE_MODEL, else LLM_MODEL")
     parser.add_argument("--out", type=Path, default=DRAFT_PATH, help="appended to if it exists")
+    parser.add_argument(
+        "--everyday", action="store_true", help="plain-language questions from unused pages"
+    )
     args = parser.parse_args()
     model = args.model or get_settings().judge_model
-    asyncio.run(write_drafts(args.out, args.count, args.unanswerable, args.seed, model))
+    asyncio.run(
+        write_drafts(args.out, args.count, args.unanswerable, args.seed, model, args.everyday)
+    )
     print(f"Drafts are in {args.out}. Review them, then copy the good ones to testset.jsonl.")
 
 

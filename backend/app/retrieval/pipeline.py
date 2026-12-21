@@ -1,7 +1,9 @@
 """Retrieval stages shared by the chat endpoint and the evaluation runner.
 
 `search` returns the shortlist for a mode (vector, or RRF-fused vector + BM25) and
-`finalise` cuts it to top_k, reranking first in `hybrid_rerank` mode.
+`finalise` cuts it to top_k, reranking first in `hybrid_rerank` mode. With a synonym list,
+keyword search and the reranker get the query plus the documents' terms for its everyday
+phrases; the embedding gets the question as asked, which measured better (README).
 """
 
 from collections.abc import Sequence
@@ -14,6 +16,7 @@ from app.ingest.embedder import get_embedder
 from app.retrieval.bm25 import load_cached
 from app.retrieval.hybrid import normalised_rrf, reciprocal_rank_fusion
 from app.retrieval.reranker import get_reranker, rerank
+from app.retrieval.synonyms import Synonyms
 from app.retrieval.vector import Candidate, fetch_chunks, vector_search
 
 CANDIDATES = 20  # taken from each retriever (dense, BM25) before fusion
@@ -48,6 +51,10 @@ def warm_up() -> None:
         get_reranker().score("warm up", ["warm up"])
 
 
+def keyword_query(query: str, synonyms: Synonyms | None) -> str:
+    return synonyms.expand(query) if synonyms else query
+
+
 def fuse(
     space: SearchSpace, dense: list[Candidate], sparse_ids: list[str], limit: int
 ) -> list[Candidate]:
@@ -64,23 +71,29 @@ def search(
     top_k: int,
     document_ids: Sequence[str] | None = None,
     rerank_pool: int = RERANK_POOL,
+    synonyms: Synonyms | None = None,
 ) -> list[Candidate]:
     vector = list(query_vector(space.embedding_model, query))
     if mode == "vector":
         return vector_search(space.collection, vector, top_k, document_ids)
     dense = vector_search(space.collection, vector, CANDIDATES, document_ids)
     allowed = set(document_ids) if document_ids else None
-    sparse = load_cached(space.bm25_path).search(query, CANDIDATES, allowed)
+    keywords = keyword_query(query, synonyms)
+    sparse = load_cached(space.bm25_path).search(keywords, CANDIDATES, allowed)
     limit = rerank_pool if mode == "hybrid_rerank" else top_k
     return fuse(space, dense, [chunk_id for chunk_id, _ in sparse], limit)
 
 
 def finalise(
-    query: str, mode: RetrievalMode, shortlist: list[Candidate], top_k: int
+    query: str,
+    mode: RetrievalMode,
+    shortlist: list[Candidate],
+    top_k: int,
+    synonyms: Synonyms | None = None,
 ) -> list[Candidate]:
     if mode != "hybrid_rerank" or not shortlist:
         return shortlist[:top_k]
-    return rerank(get_reranker(), query, shortlist, top_k)
+    return rerank(get_reranker(), keyword_query(query, synonyms), shortlist, top_k)
 
 
 def retrieve(
@@ -90,6 +103,7 @@ def retrieve(
     top_k: int,
     document_ids: Sequence[str] | None = None,
     rerank_pool: int = RERANK_POOL,
+    synonyms: Synonyms | None = None,
 ) -> list[Candidate]:
-    shortlist = search(space, query, mode, top_k, document_ids, rerank_pool)
-    return finalise(query, mode, shortlist, top_k)
+    shortlist = search(space, query, mode, top_k, document_ids, rerank_pool, synonyms)
+    return finalise(query, mode, shortlist, top_k, synonyms)

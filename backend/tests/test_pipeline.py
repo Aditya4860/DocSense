@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection
 from pathlib import Path
 
 import pytest
@@ -10,7 +10,9 @@ from app.ingest import embedder
 from app.ingest.indexer import ingest_document
 from app.models import Document
 from app.retrieval import pipeline
+from app.retrieval.bm25 import BM25Index
 from app.retrieval.pipeline import default_space, query_vector, retrieve, search, warm_up
+from app.retrieval.synonyms import Synonyms
 from tests.helpers import FakeReranker, HashEmbedder, build_fixture_pdf
 
 pytestmark = pytest.mark.usefixtures("fake_models")
@@ -83,26 +85,16 @@ class CountingEmbedder(HashEmbedder):
         return super().embed_query(text)
 
 
-class CountingReranker(FakeReranker):
-    def __init__(self) -> None:
-        super().__init__()
-        self.calls = 0
-
-    def score(self, query: str, texts: Sequence[str]) -> list[float]:
-        self.calls += 1
-        return super().score(query, texts)
-
-
 @pytest.fixture
-def counting(monkeypatch: pytest.MonkeyPatch) -> tuple[CountingEmbedder, CountingReranker]:
-    models = CountingEmbedder(), CountingReranker()
+def counting(monkeypatch: pytest.MonkeyPatch) -> tuple[CountingEmbedder, FakeReranker]:
+    models = CountingEmbedder(), FakeReranker()
     monkeypatch.setattr(pipeline, "get_embedder", lambda model_name="": models[0])
     monkeypatch.setattr(pipeline, "get_reranker", lambda model_name="": models[1])
     return models
 
 
 def test_a_repeated_question_is_embedded_once(
-    counting: tuple[CountingEmbedder, CountingReranker],
+    counting: tuple[CountingEmbedder, FakeReranker],
 ) -> None:
     first = query_vector("model", QUERY)
     second = query_vector("model", QUERY)
@@ -113,7 +105,7 @@ def test_a_repeated_question_is_embedded_once(
 
 @pytest.mark.parametrize(("mode", "reranks"), [("hybrid_rerank", 1), ("hybrid", 0)])
 def test_warm_up_loads_the_models_the_mode_needs(
-    counting: tuple[CountingEmbedder, CountingReranker],
+    counting: tuple[CountingEmbedder, FakeReranker],
     monkeypatch: pytest.MonkeyPatch,
     mode: str,
     reranks: int,
@@ -124,7 +116,33 @@ def test_warm_up_loads_the_models_the_mode_needs(
     warm_up()
 
     assert len(counting[0].queries) == 1
-    assert counting[1].calls == reranks
+    assert len(counting[1].queries) == reranks
+
+
+@pytest.mark.usefixtures("indexed")
+def test_synonyms_reach_keyword_search_and_the_reranker_but_not_the_embedding(
+    counting: tuple[CountingEmbedder, FakeReranker], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keyword_queries: list[str] = []
+    original = BM25Index.search
+
+    def spy(
+        self: BM25Index, query: str, limit: int, document_ids: Collection[str] | None = None
+    ) -> list[tuple[str, float]]:
+        keyword_queries.append(query)
+        return original(self, query, limit, document_ids)
+
+    monkeypatch.setattr(BM25Index, "search", spy)
+    synonyms = Synonyms({"minimum length": ["how short"], "password": ["passphrase"]})
+    question = "How short can a passphrase be?"
+    expanded = f"{question} minimum length password"
+
+    results = retrieve(default_space(), question, "hybrid_rerank", 3, synonyms=synonyms)
+
+    assert results[0].page == 2  # the length table
+    assert counting[0].queries == [question]
+    assert keyword_queries == [expanded]
+    assert counting[1].queries == [expanded]
 
 
 def test_the_default_embedder_and_its_name_share_one_model(

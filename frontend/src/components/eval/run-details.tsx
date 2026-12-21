@@ -156,6 +156,8 @@ export function RunDetails({
   const failed = run.results.filter((r) => r.passed === false);
   const shown = filter === "passed" ? passed : filter === "failed" ? failed : run.results;
   const model = run.config.llm ? `answers by ${run.config.llm}, judged by ${run.config.judge}` : "retrieval only";
+  // Vector search only embeds the question, so the synonym list never applies there.
+  const expanded = run.config.synonyms === true && run.config.retrieval_mode !== "vector";
 
   return (
     <Card className="gap-0 pb-0 shadow-none">
@@ -165,7 +167,8 @@ export function RunDetails({
             {configLabel(configs, run.config_name)} · {formatDateTime(run.created_at)}
           </CardTitle>
           <CardDescription>
-            {run.config.retrieval_mode}, {run.config.chunk_size}-token chunks, top {run.config.top_k},{" "}
+            {run.config.retrieval_mode}
+            {expanded ? " + synonyms" : ""}, {run.config.chunk_size}-token chunks, top {run.config.top_k},{" "}
             {model}.
           </CardDescription>
         </div>

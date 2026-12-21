@@ -68,8 +68,23 @@ All phases pass. Optional follow-ups:
    reproduced the old hit rate and MRR exactly; everyday hit rate: vector 68.4%, hybrid 72.6%,
    hybrid_rerank 77.9%, pool10 75.8%, chunk256 77.9%, chunk128 74.7%. Old databases gain the
    new `evalresult.wording` column on startup (`add_missing_columns` in app/db.py).
-5. Possible: close the vocabulary gap (query expansion or a synonym list: "used on its own" vs
-   "single-factor", "passkey" vs "syncable authenticator"), measured by the everyday hit rate.
+5. Done 2026-12-22: synonym list (backend/data/synonyms.yaml, 114 document terms -> everyday
+   phrases, SYNONYMS_FILE; empty turns it off; app/retrieval/synonyms.py). Protocol: list written
+   from the documents' terms and frozen (each term checked to occur in the chunks); variants
+   chosen on dev data (98 document + 95 rewordings), then measured once on 29 held-out everyday
+   questions (d001-d029: drafted by qwen/qwen3.8-27b with `python -m eval.testset --everyday` from
+   pages no other question uses, 16 of 45 dropped in review before any retrieval). Dev, hit@5:
+   hybrid none 69/95, BM25-only 74 (doc 82 = none), BM25+dense 74 (doc 80); hybrid_rerank none
+   74, BM25 74, BM25+dense 74, all three stages 78, BM25+reranker 80 (doc 93 = none). Chosen:
+   expanded query for BM25 and the reranker, the embedding gets the question as asked. Held out:
+   hybrid 20 -> 19, hybrid_rerank 24 -> 25 (only 11 of 29 contain a listed phrase). Full
+   retrieval-only runs of all 8 configs on 243 questions (two new: hybrid_no_synonyms,
+   hybrid_rerank_no_synonyms); everyday hit rate hybrid_rerank 79.0% -> 84.7%, document wording
+   unchanged everywhere (pool10 +1). Gate baseline re-recorded (92.3% / 100% on 30 questions).
+   Snapshot: 3 judged runs + the 8 new runs.
+6. Possible: ask the LLM to restate the question in the documents' terms before searching (one
+   extra call per question; the live demo shares a 100-request daily quota), measured on the
+   held-out everyday questions, which can only show large effects at 29 questions.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

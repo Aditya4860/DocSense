@@ -114,6 +114,8 @@ export interface EvalRunConfig {
   retrieval_mode: string;
   chunk_size: number;
   top_k: number;
+  /** Queries expanded with the synonym list; absent in runs from before it existed. */
+  synonyms?: boolean;
   llm: string | null;
   judge: string | null;
 }

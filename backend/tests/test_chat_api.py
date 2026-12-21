@@ -9,6 +9,7 @@ from app.answer import generator
 from app.config import get_settings
 from app.llm.prompts import NOT_COVERED
 from app.retrieval import pipeline
+from app.retrieval.synonyms import get_synonyms
 from tests.helpers import FakeLLM, FakeReranker, parse_sse
 
 pytestmark = pytest.mark.usefixtures("fake_models")
@@ -117,6 +118,21 @@ def test_without_a_threshold_a_low_rerank_score_still_reaches_the_llm(
     assert len(llm.calls) == 1
     assert not done["not_covered"]
     assert done["cited"] == [1]
+
+
+def test_a_synonym_list_expands_what_the_reranker_scores(
+    ready_client: TestClient, llm: FakeLLM, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "list.yaml").write_text("minimum length: [how short]\n", encoding="utf-8")
+    monkeypatch.setenv("SYNONYMS_FILE", str(tmp_path / "list.yaml"))
+    get_settings.cache_clear()
+    get_synonyms.cache_clear()
+    reranker = FakeReranker()
+    monkeypatch.setattr(pipeline, "get_reranker", lambda: reranker)
+
+    ask(ready_client, "How short can a password be?")
+
+    assert reranker.queries == ["How short can a password be? minimum length"]
 
 
 def test_llm_not_covered_reply_is_flagged(ready_client: TestClient, llm: FakeLLM) -> None:

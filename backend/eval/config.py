@@ -23,6 +23,8 @@ class EvalConfig(BaseModel):
     top_k: int = Field(default=5, gt=0)
     rerank_pool: int = Field(default=20, gt=0)
     embedding_model: str
+    # Expand queries with the SYNONYMS_FILE list (when one is set).
+    synonyms: bool = True
     llm: str | None = ""
 
 

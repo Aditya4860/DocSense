@@ -32,6 +32,7 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv("RATE_LIMIT", "1000/minute")
     monkeypatch.setenv("CLIENT_IP_HEADER", "")
     monkeypatch.setenv("EVAL_REQUEST_INTERVAL", "0")  # a local .env may pace a free tier
+    monkeypatch.setenv("SYNONYMS_FILE", "")  # tests that expand queries name their own list
     reset_caches()
     yield
     reset_caches()

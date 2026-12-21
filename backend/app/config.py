@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     # Decline with no LLM call when the best reranker score is under this; 0 (off) by default,
     # because everyday wording of in-scope questions can score near 0 (README, "What failed").
     rerank_min_score: float = Field(default=0.0, ge=0, le=1)
+    # Everyday phrases mapped to the documents' terms, added to search queries; empty turns it off.
+    synonyms_file: Path | None = BACKEND_DIR / "data" / "synonyms.yaml"
 
     eval_request_interval: float = Field(default=0.0, ge=0)
     eval_concurrency: int = Field(default=1, ge=1)
@@ -96,11 +98,18 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["json", "text"] = "json"
 
-    @field_validator("storage_dir", "samples_dir", "model_cache_dir")
+    @field_validator("synonyms_file", mode="before")
     @classmethod
-    def _anchor_relative_paths(cls, path: Path) -> Path:
+    def _empty_means_off(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("storage_dir", "samples_dir", "model_cache_dir", "synonyms_file")
+    @classmethod
+    def _anchor_relative_paths(cls, path: Path | None) -> Path | None:
         """Relative paths are taken from the backend folder, whatever the working dir."""
-        return path if path.is_absolute() else BACKEND_DIR / path
+        if path is None or path.is_absolute():
+            return path
+        return BACKEND_DIR / path
 
     @field_validator("cors_origins", mode="before")
     @classmethod

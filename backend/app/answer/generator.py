@@ -19,6 +19,7 @@ from app.llm.prompts import NOT_COVERED, PromptSource, answer_messages
 from app.retrieval.bm25 import tokenize
 from app.retrieval.pipeline import default_space, finalise, search
 from app.retrieval.rewrite import standalone_question
+from app.retrieval.synonyms import get_synonyms
 from app.retrieval.vector import Candidate
 
 Event = tuple[str, dict[str, Any]]
@@ -82,7 +83,7 @@ async def answer_events(
 ) -> AsyncIterator[Event]:
     settings = get_settings()
     started, usage, llm = time.perf_counter(), Usage(), get_llm()
-    mode, top_k = settings.retrieval_mode, settings.top_k
+    mode, top_k, synonyms = settings.retrieval_mode, settings.top_k, get_synonyms()
 
     query = question
     if history:
@@ -90,11 +91,11 @@ async def answer_events(
         query = await standalone_question(question, history, llm, usage)
     yield "status", {"step": "searching", "query": query}
     shortlist = await asyncio.to_thread(
-        search, default_space(), query, mode, top_k, document_ids, settings.rerank_pool
+        search, default_space(), query, mode, top_k, document_ids, settings.rerank_pool, synonyms
     )
     if mode == "hybrid_rerank":
         yield "status", {"step": "reranking"}
-    candidates = await asyncio.to_thread(finalise, query, mode, shortlist, top_k)
+    candidates = await asyncio.to_thread(finalise, query, mode, shortlist, top_k, synonyms)
 
     refused = should_refuse(mode, [c.score for c in candidates], settings.rerank_min_score)
     sources = [] if refused else to_sources(candidates, query)

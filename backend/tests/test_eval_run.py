@@ -8,11 +8,12 @@ from app.config import get_settings
 from app.db import get_engine, init_db
 from app.llm.base import ChatMessage, Usage
 from app.models import EvalResult, EvalRun, EvalRunStatus
+from app.retrieval import pipeline
 from app.retrieval.pipeline import SearchSpace
 from eval import index, run
 from eval.config import EvalConfig, load_config
 from eval.metrics import JUDGE_SYSTEM_PROMPT
-from tests.helpers import EVAL_QUESTIONS, FakeLLM
+from tests.helpers import EVAL_QUESTIONS, FakeLLM, FakeReranker, reset_caches
 
 VERDICT = '{"correctness": 2, "faithfulness": 1, "reason": "Supported except one detail."}'
 
@@ -94,6 +95,34 @@ async def test_each_result_keeps_its_question_wording(monkeypatch: pytest.Monkey
     rows = stored_results(result.id)
     assert (rows["q1"].wording, rows["e1"].wording) == ("document", "everyday")
     assert result.metrics["hit_rate_everyday"] == float(bool(rows["e1"].hit))
+
+
+@pytest.mark.usefixtures("samples")
+@pytest.mark.parametrize(
+    ("config", "list_set", "expanded"),
+    [
+        ("hybrid_rerank", True, True),
+        ("hybrid_rerank_no_synonyms", True, False),
+        ("hybrid_rerank", False, False),
+    ],
+)
+async def test_a_run_expands_queries_when_a_list_is_set_and_its_config_allows(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, config: str, list_set: bool, expanded: bool
+) -> None:
+    if list_set:
+        (tmp_path / "list.yaml").write_text("minimum length: [how short]\n", encoding="utf-8")
+        monkeypatch.setenv("SYNONYMS_FILE", str(tmp_path / "list.yaml"))
+        reset_caches()
+    reranker = FakeReranker()
+    monkeypatch.setattr(pipeline, "get_reranker", lambda: reranker)
+    question = EVAL_QUESTIONS[0].model_copy(update={"question": "how short can a password be"})
+    monkeypatch.setattr(run, "load_testset", lambda: [question])
+
+    result = await run.run_config(config, None, retrieval_only=True)
+
+    assert result.config["synonyms"] is expanded
+    added = " minimum length" if expanded else ""
+    assert reranker.queries == [f"how short can a password be{added}"]
 
 
 @pytest.mark.usefixtures("samples")

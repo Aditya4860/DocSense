@@ -1,5 +1,5 @@
 label: Hybrid
-description: Vector + BM25 fused with Reciprocal Rank Fusion
+description: Vector + BM25 fused with Reciprocal Rank Fusion, keyword query expanded with synonyms
 chunk_size: 512
 chunk_overlap: 64
 retrieval_mode: hybrid
