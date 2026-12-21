@@ -67,11 +67,14 @@ jobs:
       - run: pnpm build
 
   docker:
-    # The images are not pushed: building them checks the Dockerfiles and the compose setup.
+    # The README's quick start on a clean runner: an LLM in .env (a stand-in server), then
+    # `docker compose up --build` must give a cited answer within 10 minutes. Nothing is pushed.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose build
+      - name: Quick start answers a question within 10 minutes
+        run: bash .github/ci/compose_quickstart.sh
 
   render-image:
     # The image render.yaml deploys, run within Render's free plan: 0.1 CPU and 512 MB.

@@ -1,0 +1,8 @@
+# Adds the stand-in LLM to docker-compose.yml for the CI run of the README's quick start.
+# Paths are relative to the first compose file (the repository root).
+services:
+  stub-llm:
+    image: python:3.11-slim
+    command: ["python", "-u", "/stub/stub_llm.py"]
+    volumes:
+      - ./.github/ci/stub_llm.py:/stub/stub_llm.py:ro
