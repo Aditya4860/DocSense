@@ -98,6 +98,7 @@ export type EvalRunStatus = "running" | "done" | "failed";
 
 export type EvalMetricKey =
   | "hit_rate"
+  | "hit_rate_everyday"
   | "mrr"
   | "refusal_accuracy"
   | "faithfulness"
@@ -140,6 +141,7 @@ export interface EvalQuestionResult {
   question_id: string;
   question: string;
   answerable: boolean;
+  wording: "document" | "everyday";
   expected_document: string | null;
   expected_page: number | null;
   retrieved: RetrievedPage[];

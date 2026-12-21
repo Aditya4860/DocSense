@@ -23,18 +23,29 @@ const rate = (key: EvalMetricKey, label: string, hint: string): MetricDef => ({
 });
 
 export const METRICS: Record<
-  "hit_rate" | "mrr" | "faithfulness" | "correctness" | "refusal_accuracy" | "latency_p95_ms",
+  | "hit_rate"
+  | "hit_rate_everyday"
+  | "mrr"
+  | "faithfulness"
+  | "correctness"
+  | "refusal_accuracy"
+  | "latency_p95_ms",
   MetricDef
 > = {
   hit_rate: rate(
     "hit_rate",
     "Hit rate",
-    "Share of answerable questions whose source page is among the retrieved chunks.",
+    "Share of answerable questions, in the documents' own wording, whose source page is among the retrieved chunks.",
+  ),
+  hit_rate_everyday: rate(
+    "hit_rate_everyday",
+    "Everyday hit rate",
+    "Hit rate on the test questions reworded in plain language, as someone who hasn't read the documents would ask.",
   ),
   mrr: {
     key: "mrr",
     label: "MRR",
-    hint: "Mean reciprocal rank: 1 when the source page comes first, ½ when second, and so on.",
+    hint: "Mean reciprocal rank, in the documents' own wording: 1 when the source page comes first, ½ when second, and so on.",
     format: (value) => value.toFixed(2),
     formatDelta: (delta) => signed(Math.abs(delta).toFixed(2), delta),
     higherIsBetter: true,
@@ -76,6 +87,7 @@ export const STAT_METRICS = [
 /** Scores on a 0–1 scale, compared across configs in the chart. */
 export const CHART_METRICS = [
   METRICS.hit_rate,
+  METRICS.hit_rate_everyday,
   METRICS.mrr,
   METRICS.correctness,
   METRICS.faithfulness,
@@ -83,7 +95,9 @@ export const CHART_METRICS = [
 ];
 
 export function metricLabel(metric: MetricDef, topK: number): string {
-  return metric.key === "hit_rate" ? `Hit rate @${topK}` : metric.label;
+  if (metric.key === "hit_rate") return `Hit rate @${topK}`;
+  if (metric.key === "hit_rate_everyday") return `Everyday hit rate @${topK}`;
+  return metric.label;
 }
 
 /** Axis label: drops the leading word of "Answer correctness". */

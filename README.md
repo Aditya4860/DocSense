@@ -1,7 +1,7 @@
 # DocSense
 
 Ask questions about your PDFs and get answers that cite the exact page, with retrieval and
-answer quality measured on a 119-question test set instead of assumed.
+answer quality measured on a 214-question test set instead of assumed.
 
 **Live demo:** [doc-sense-beryl.vercel.app](https://doc-sense-beryl.vercel.app) (free hosting: after
 15 quiet minutes the server sleeps, and the next visit takes about a minute to wake it).
@@ -13,7 +13,7 @@ answer quality measured on a 119-question test set instead of assumed.
   answered from the model's memory.
 - **Hybrid retrieval.** Dense vectors and BM25 keywords fused with reciprocal rank fusion, then a
   cross-encoder reranker: 94.9% of questions find the answering page in the top 5, against
-  65.3% for vector search alone. An independent LLM judge scores the answers 93.9% correct and
+  65.3% for vector search alone, and 77.9% when the questions are reworded in everyday language. An independent LLM judge scores the answers 93.9% correct and
   97.0% faithful to their sources (40-question subset).
 - **Evaluation dashboard.** Hit rate, MRR, refusal accuracy, LLM-judged correctness and
   faithfulness, latency and cost per config, with run history and the failing questions. A CI
@@ -107,42 +107,53 @@ its numbers describe what users get. Every LLM call goes through one provider in
 
 ## Evaluation
 
-Quality is measured, not assumed. `backend/data/testset.jsonl` holds 119 questions over the six
-sample PDFs: 98 with the page that answers them and 21 the documents don't cover (about half
-near-domain, such as vendor certifications or other laws, and half everyday questions). They
-were drafted by an LLM from random chunks (`python -m eval.testset`), then hand-checked:
-questions whose answer appears on several pages, or that named the wrong document, were
-dropped or reworded.
+Quality is measured, not assumed. `backend/data/testset.jsonl` holds 214 questions over the six
+sample PDFs: 98 with the page that answers them, 21 the documents don't cover (about half
+near-domain, such as vendor certifications or other laws, and half everyday questions), and 95
+of the 98 again in everyday wording. The first 119 were drafted by an LLM from random chunks
+(`python -m eval.testset`), then hand-checked: questions whose answer appears on several pages,
+or that named the wrong document, were dropped or reworded.
+
+Drafted from the text, those questions reuse its terms ("single-factor", "syncable
+authenticator", "AAL2"), which flatters keyword search and the reranker. The everyday
+rewordings were written by hand as someone who hasn't read the documents would ask: plain words
+instead of the documents' terms, no formal document names (an informal one, such as "the
+incident response guide", where several documents could answer), and identifiers only when the
+question is about one. Each keeps its original's page (`"wording": "everyday"`,
+`"rewords": "q006"`); 3 of 98 were dropped because another page answers them as well.
 
 Each config in `backend/eval/configs/` is run over the whole set with the same retrieval,
 guardrail, prompt and citation code the chat uses:
 
 | Metric | How it is measured |
 |---|---|
-| Hit rate @5 | the expected page is among the 5 retrieved chunks |
-| MRR | 1 / rank of the first chunk from the expected page |
+| Hit rate @5 | the expected page is among the 5 retrieved chunks (questions in the documents' wording) |
+| Everyday hit rate @5 | the same, for the everyday rewordings |
+| MRR | 1 / rank of the first chunk from the expected page (documents' wording) |
 | Answer correctness | LLM judge with a fixed 0/1/2 rubric against the reference answer; declining an answerable question scores 0 |
 | Faithfulness | LLM judge: is every claim backed by the retrieved sources |
 | Refusal accuracy | answered when covered, declined when not |
 | p50 / p95 latency | question to finished answer (retrieval alone in retrieval-only runs) |
 
-Results on the 119 questions (hit rate and MRR over the 98 answerable ones):
+Results (hit rate and MRR over the 98 answerable questions in the documents' wording; everyday
+hit rate over their 95 rewordings):
 
-| Config | Hit rate @5 | MRR | Refusal accuracy | Correctness | Faithfulness | p50 / p95 latency |
-|---|---|---|---|---|---|---|
-| Vector | 65.3% | 0.50 | 82.4% | 72.4% | 100% | 3.2 s / 7.9 s |
-| Hybrid (vector + BM25, RRF) | 83.7% | 0.64 | | | | 25 ms / 33 ms |
-| Hybrid + rerank | **94.9%** | **0.83** | 90.8% | | | 7.5 s / 8.5 s |
-| Hybrid + rerank, 10 candidates | 91.8% | 0.80 | 90.8% | | | 4.3 s / 4.7 s |
-| Hybrid + rerank, 256-token chunks | 93.9% | 0.81 | 90.8% | | | 5.5 s / 7.0 s |
-| Hybrid + rerank, 128-token chunks | 86.7% | 0.77 | 93.3% | | | 2.9 s / 3.6 s |
+| Config | Hit rate @5 | Everyday hit rate @5 | MRR | Refusal accuracy | Correctness | Faithfulness | p50 / p95 latency |
+|---|---|---|---|---|---|---|---|
+| Vector | 65.3% | 68.4% | 0.50 | 82.4% | 72.4% | 100% | 3.2 s / 7.9 s |
+| Hybrid (vector + BM25, RRF) | 83.7% | 72.6% | 0.64 | | | | 25 ms / 33 ms |
+| Hybrid + rerank | **94.9%** | **77.9%** | **0.83** | 90.8% | | | 7.5 s / 8.5 s |
+| Hybrid + rerank, 10 candidates | 91.8% | 75.8% | 0.80 | 90.8% | | | 4.3 s / 4.7 s |
+| Hybrid + rerank, 256-token chunks | 93.9% | 77.9% | 0.81 | 90.8% | | | 5.5 s / 7.0 s |
+| Hybrid + rerank, 128-token chunks | 86.7% | 74.7% | 0.77 | 93.3% | | | 2.9 s / 3.6 s |
 
 The vector row is a full run: gemini-3.5-flash-lite answers and judges, and latency is question
 to finished answer. The other rows are retrieval-only runs: no judge scores, refusals come from
 the reranker score check alone (a 0.2 threshold then, off by default now: see "What failed"),
-and latency is retrieval alone (on a laptop CPU).
+and latency is retrieval alone (on a laptop CPU). The everyday column comes from retrieval-only
+runs over all 214 questions, which reproduced the hit rate and MRR of every row exactly.
 
-LLM-judged runs of the two hybrid configs, on an evenly spaced 40-question subset (33
+LLM-judged runs of the two hybrid configs, on 40 questions evenly spaced through the original 119 (33
 answerable, 7 not covered; Groq's free tier allows 100 requests a day per model).
 `openai/gpt-oss-120b` answers, as on the live demo, and `qwen/qwen3.8-27b` judges, so no model
 grades its own answers. Latency is question to finished answer. The hybrid + rerank run still had
@@ -157,6 +168,11 @@ check off, the LLM declines the same 3.
 What the numbers say:
 - Keyword search matters on standards text full of identifiers ("MS-2.5-001", "PO.5.2"): adding
   BM25 lifts hit rate by 18 points.
+- Much of that gain depends on the question using the documents' words. Reworded in everyday
+  language, the same questions find their page 17 points less often with hybrid + rerank
+  (94.9% to 77.9%), and BM25 adds 4 points instead of 18. Vector search alone does slightly
+  better on everyday wording (68.4% against 65.3%): embeddings match meaning, and plain
+  questions drop the identifiers they blur. The reranker still adds 5 points.
 - The cross-encoder reranker is the largest single gain (+11 points, MRR 0.64 to 0.83), and the
   most expensive step: scoring 20 passages of 512 tokens takes ~7 s on this CPU.
 - Two ways to make reranking cheaper: score fewer candidates (10 instead of 20: 3 points of hit
@@ -187,9 +203,9 @@ Runs are stored in SQLite and shown on the Evaluation page (`/eval`), which can 
 them. With embedded Qdrant, stop the API before running the CLI. On a free tier, set
 `EVAL_REQUEST_INTERVAL` (seconds between LLM calls) and `EVAL_CONCURRENCY`.
 
-CI runs a retrieval-only gate on an evenly spaced 30-question subset and fails if hit rate @5
-drops more than 3 points below `backend/eval/baseline.json` (`python -m eval.gate --update`
-records a new baseline).
+CI runs a retrieval-only gate on an evenly spaced 30-question subset and fails if either hit
+rate @5 (documents' wording or everyday) drops more than 3 points below
+`backend/eval/baseline.json` (`python -m eval.gate --update` records a new baseline).
 
 ## Design decisions
 
@@ -271,9 +287,10 @@ records a new baseline).
   each answerable question is worth 3 points of correctness. The vector run was judged by the
   model that answered it, so its faithfulness is likely lenient.
 - Test-set labels were re-checked for retrieval misses only, so hit rate may be slightly high.
-- The test questions reuse the documents' own terms. Reworded in everyday language, 20 of them
-  found their page for 14 instead of 18 (hybrid + rerank), so expect lower hit rates from real
-  users' phrasing.
+- The everyday rewordings were written by one person and, like the rest of the set, re-checked
+  for retrieval misses only. They show the size of the vocabulary gap (17 points for hybrid +
+  rerank), not how real users phrase every question. Nothing closes the gap yet: query
+  expansion or a synonym list would be the next step.
 - One backend process: uploads are ingested in a background thread, not a job queue, and the rate
   limit is counted in memory. Embedded Qdrant (local dev) allows one process at a time.
 - No accounts: anyone who can reach the app can upload and delete. `DEMO_MODE=true` limits a
@@ -334,11 +351,12 @@ be traced from the browser's network panel to the server log.
   history, document scope, feedback and copy; a documents page with drag-and-drop upload,
   live status and delete; dark mode and a tabbed mobile layout. Screenshots in
   `docs/screenshots/`.
-- Phase 4 (evaluation): done. A hand-checked 119-question test set, hit rate @5, MRR, refusal
+- Phase 4 (evaluation): done. A hand-checked 214-question test set (95 of them everyday
+  rewordings), hit rate @5 for both wordings, MRR, refusal
   accuracy, latency, cost and an LLM judge (correctness, faithfulness) with a fixed rubric; five
   YAML configs run from the CLI or the Evaluation page (stat cards with change vs the previous
   run, a comparison chart, run history and per-question results); a CI gate fails the build when
-  retrieval hit rate drops more than 3 points. LLM-judged runs of both hybrid configs on a
+  either retrieval hit rate drops more than 3 points. LLM-judged runs of both hybrid configs on a
   40-question subset (gpt-oss-120b answering, qwen3.8-27b judging).
 - Phase 5 (production polish): done and deployed. Per-IP rate limit on questions (429 with
   Retry-After, keyed on Cloudflare's `CF-Connecting-IP` on Render), upload type and size checks,

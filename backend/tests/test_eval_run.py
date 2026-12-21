@@ -83,6 +83,20 @@ async def test_without_a_threshold_a_retrieval_only_run_makes_no_refusal_decisio
 
 
 @pytest.mark.usefixtures("samples")
+async def test_each_result_keeps_its_question_wording(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = EVAL_QUESTIONS[0]
+    update = {"id": "e1", "question": "how long must a password be", "rewords": original.id}
+    everyday = original.model_copy(update=update | {"wording": "everyday"})
+    monkeypatch.setattr(run, "load_testset", lambda: [original, everyday])
+
+    result = await run.run_config("hybrid_rerank", None, retrieval_only=True)
+
+    rows = stored_results(result.id)
+    assert (rows["q1"].wording, rows["e1"].wording) == ("document", "everyday")
+    assert result.metrics["hit_rate_everyday"] == float(bool(rows["e1"].hit))
+
+
+@pytest.mark.usefixtures("samples")
 async def test_vector_mode_without_llm_makes_no_refusal_decision() -> None:
     result = await run.run_config("vector", None, retrieval_only=True)
 

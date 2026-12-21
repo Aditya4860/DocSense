@@ -60,9 +60,16 @@ All phases pass. Optional follow-ups:
    and the LLM's not-covered rule decides. Checked live with gpt-oss-120b: the password question
    is answered (15 characters, cited); the 3 out-of-scope questions the check declined in the
    judged run, and "tell me a joke", are declined by the LLM. "hi" now gets a greeting.
-4. Possible: add everyday-wording paraphrases to the test set (the current questions reuse the
-   documents' terms, so hit rate is best-case), and synonym help for retrieval ("used on its own"
-   vs "single-factor", "passkey" vs "syncable authenticator").
+4. Done 2026-12-21: 95 everyday-wording rewordings in data/testset.jsonl (`"wording":
+   "everyday"`, `"rewords"`: the original id, same page; 98 written by hand, 3 dropped because
+   another page answers them as well, found by checking the misses). Hit rate and MRR stay over
+   the documents' wording; `hit_rate_everyday` is new (dashboard chart, runs table, run details
+   label; CI gate checks both). Retrieval-only runs of all six configs on the 214 questions
+   reproduced the old hit rate and MRR exactly; everyday hit rate: vector 68.4%, hybrid 72.6%,
+   hybrid_rerank 77.9%, pool10 75.8%, chunk256 77.9%, chunk128 74.7%. Old databases gain the
+   new `evalresult.wording` column on startup (`add_missing_columns` in app/db.py).
+5. Possible: close the vocabulary gap (query expansion or a synonym list: "used on its own" vs
+   "single-factor", "passkey" vs "syncable authenticator"), measured by the everyday hit rate.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

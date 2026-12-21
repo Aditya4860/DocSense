@@ -89,6 +89,21 @@ def test_summarize_scores_each_metric_over_its_own_questions() -> None:
     assert metrics["correctness"] == 0.75
     assert metrics["latency_p50_ms"] == 50
     assert metrics["cost_per_question"] == pytest.approx(0.003)
+    assert metrics["hit_rate_everyday"] is None
+
+
+def test_everyday_wording_gets_its_own_hit_rate() -> None:
+    results = [
+        result(hit=True, reciprocal_rank=1.0),
+        result(hit=False, reciprocal_rank=0.0, wording="everyday"),
+        result(hit=True, reciprocal_rank=0.5, wording="everyday"),
+        result(answerable=False, refused=True, wording="everyday"),
+    ]
+
+    metrics = summarize(results)
+
+    assert (metrics["hit_rate"], metrics["mrr"]) == (1.0, 1.0)
+    assert metrics["hit_rate_everyday"] == 0.5
 
 
 async def test_judge_reads_the_rubric_scores() -> None:

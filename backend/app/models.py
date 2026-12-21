@@ -108,6 +108,8 @@ class EvalResult(SQLModel, table=True):
     question_id: str
     question: str
     answerable: bool
+    # The test question's wording: "document" (the documents' terms) or "everyday".
+    wording: str = Field(default="document", sa_column_kwargs={"server_default": "document"})
     expected_document: str | None = None
     expected_page: int | None = None
     retrieved: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))

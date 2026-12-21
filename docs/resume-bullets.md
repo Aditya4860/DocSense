@@ -1,6 +1,6 @@
 # Resume bullets
 
-Numbers come from the evaluation runs in the README (119-question test set over six NIST PDFs).
+Numbers come from the evaluation runs in the README (214-question test set over six NIST PDFs).
 Pick three or four.
 
 - Built DocSense, a RAG system over PDFs (FastAPI, Qdrant, Next.js) that answers with page-level
@@ -8,6 +8,9 @@ Pick three or four.
 - Raised retrieval hit rate @5 from 65.3% to 94.9% (MRR 0.50 to 0.83) by combining dense and BM25
   search with reciprocal rank fusion and a cross-encoder reranker, measured on a hand-checked
   119-question test set.
+- Measured the vocabulary gap by adding 95 hand-written everyday rewordings to the test set: the
+  best config falls from 94.9% to 77.9% hit rate when questions avoid the documents' terms, and
+  keyword search's 18-point gain shrinks to 4; CI now gates both hit rates.
 - Built an evaluation harness and dashboard (hit rate, MRR, refusal accuracy, LLM-judged
   correctness and faithfulness, p50/p95 latency, cost per answer) comparing six retrieval and
   chunking configs; a retrieval-only CI gate fails the build on a drop of more than 3 points.

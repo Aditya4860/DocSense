@@ -136,6 +136,21 @@ def test_load_testset_validates_questions(tmp_path: Path) -> None:
         load_testset(write_jsonl(tmp_path / "dup.jsonl", [good, good]))
 
 
+def test_an_everyday_rewording_must_expect_its_originals_page(tmp_path: Path) -> None:
+    good = {"id": "q1", "question": "Q?", "answer": "A.", "document": "a.pdf", "page": 2}
+    reworded = good | {"id": "e1", "question": "Plain Q?", "wording": "everyday", "rewords": "q1"}
+
+    questions = load_testset(write_jsonl(tmp_path / "ok.jsonl", [good, reworded]))
+
+    assert [(q.wording, q.rewords) for q in questions] == [("document", None), ("everyday", "q1")]
+    with pytest.raises(ValueError, match="same page as q1"):
+        load_testset(write_jsonl(tmp_path / "page.jsonl", [good, reworded | {"page": 3}]))
+    with pytest.raises(ValueError, match="same page as q9"):
+        load_testset(write_jsonl(tmp_path / "gone.jsonl", [good, reworded | {"rewords": "q9"}]))
+    with pytest.raises(ValueError, match="names the one it rewords"):
+        EvalQuestion.model_validate(reworded | {"rewords": None})
+
+
 def test_spread_picks_evenly_spaced_questions() -> None:
     questions = [EvalQuestion(id=str(i), question="?", answerable=False) for i in range(10)]
 
@@ -198,16 +213,24 @@ async def test_drafting_resumes_where_the_file_stops(
 def test_gate_allows_a_drop_up_to_the_tolerance() -> None:
     baseline = Baseline(config="hybrid", questions=30, hit_rate=0.9, tolerance=0.03)
 
-    assert gate_passes(baseline, 0.9)
-    assert gate_passes(baseline, 0.87)
-    assert not gate_passes(baseline, 0.8666)
+    assert gate_passes(baseline, {"hit_rate": 0.9, "hit_rate_everyday": None})
+    assert gate_passes(baseline, {"hit_rate": 0.87})
+    assert not gate_passes(baseline, {"hit_rate": 0.8666})
+
+
+def test_gate_checks_the_everyday_hit_rate_once_it_has_a_baseline() -> None:
+    baseline = Baseline(config="hybrid", questions=30, hit_rate=0.9, hit_rate_everyday=0.7)
+
+    assert gate_passes(baseline, {"hit_rate": 0.9, "hit_rate_everyday": 0.67})
+    assert not gate_passes(baseline, {"hit_rate": 0.9, "hit_rate_everyday": 0.66})
+    assert not gate_passes(baseline, {"hit_rate": 0.9, "hit_rate_everyday": None})
 
 
 @pytest.mark.usefixtures("samples")
 def test_gate_measures_without_leaving_a_run_behind() -> None:
-    hit_rate = gate.measure(Baseline(config="hybrid_rerank", questions=2, hit_rate=1.0))
+    measured = gate.measure(Baseline(config="hybrid_rerank", questions=2, hit_rate=1.0))
 
-    assert hit_rate == 1.0
+    assert measured == {"hit_rate": 1.0, "hit_rate_everyday": None}
     with Session(get_engine()) as session:
         assert session.exec(select(EvalRun)).all() == []
         assert session.exec(select(EvalResult)).all() == []
@@ -219,7 +242,7 @@ def test_gate_exits_with_an_error_on_regression(
     path = tmp_path / "baseline.json"
     path.write_text('{"config": "hybrid", "questions": 30, "hit_rate": 0.9}', encoding="utf-8")
     monkeypatch.setattr(gate, "BASELINE_PATH", path)
-    monkeypatch.setattr(gate, "measure", lambda baseline: 0.8)
+    monkeypatch.setattr(gate, "measure", lambda baseline: {"hit_rate": 0.8})
     monkeypatch.setattr("sys.argv", ["gate"])
 
     with pytest.raises(SystemExit, match="regressed"):
@@ -232,9 +255,11 @@ def test_gate_update_records_the_new_baseline(
     path = tmp_path / "baseline.json"
     path.write_text('{"config": "hybrid", "questions": 30, "hit_rate": 0.9}', encoding="utf-8")
     monkeypatch.setattr(gate, "BASELINE_PATH", path)
-    monkeypatch.setattr(gate, "measure", lambda baseline: 0.83331)
+    measured = {"hit_rate": 0.83331, "hit_rate_everyday": 0.71428}
+    monkeypatch.setattr(gate, "measure", lambda baseline: measured)
     monkeypatch.setattr("sys.argv", ["gate", "--update"])
 
     gate.main()
 
-    assert Baseline.model_validate_json(path.read_text(encoding="utf-8")).hit_rate == 0.8333
+    saved = Baseline.model_validate_json(path.read_text(encoding="utf-8"))
+    assert (saved.hit_rate, saved.hit_rate_everyday) == (0.8333, 0.7143)

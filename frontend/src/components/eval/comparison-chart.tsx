@@ -82,7 +82,10 @@ export function ComparisonChart({
     return { name: run.config_name, label: configs[slot]?.label ?? run.config_name, color: seriesColor(slot) };
   });
   const topK = runs[0]?.config.top_k ?? 5;
-  const rows: Row[] = CHART_METRICS.map((metric) => ({
+  const measured = CHART_METRICS.filter((metric) =>
+    runs.some((run) => metricValue(run, metric.key) !== null),
+  );
+  const rows: Row[] = measured.map((metric) => ({
     metric: shortMetricLabel(metric, topK),
     format: metric.format,
     ...Object.fromEntries(runs.map((run) => [run.config_name, metricValue(run, metric.key)])),

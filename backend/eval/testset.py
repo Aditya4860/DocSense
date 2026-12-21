@@ -14,7 +14,7 @@ import random
 from collections import defaultdict
 from collections.abc import AsyncIterator, Collection, Iterator, Sequence
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, model_validator
 from sqlmodel import Session, col, select
@@ -65,11 +65,17 @@ class EvalQuestion(BaseModel):
     document: str | None = None
     page: int | None = None
     answerable: bool = True
+    # "document": phrased in the documents' own terms; "everyday": the question `rewords`
+    # asked in plain words, as someone who hasn't read the documents would ask it.
+    wording: Literal["document", "everyday"] = "document"
+    rewords: str | None = None
 
     @model_validator(mode="after")
     def _answerable_has_source(self) -> Self:
         if self.answerable and not (self.answer and self.document and self.page):
             raise ValueError(f"{self.id}: an answerable question needs answer, document, page")
+        if (self.wording == "everyday") != (self.rewords is not None):
+            raise ValueError(f"{self.id}: an everyday-wording question names the one it rewords")
         return self
 
 
@@ -79,7 +85,20 @@ def load_testset(path: Path = TESTSET_PATH) -> list[EvalQuestion]:
     ids = [question.id for question in questions]
     if len(set(ids)) != len(ids):
         raise ValueError(f"{path.name} has duplicate question ids")
+    check_rewordings(questions)
     return questions
+
+
+def check_rewordings(questions: Sequence[EvalQuestion]) -> None:
+    """A rewording asks the same thing, so it must expect the same page as its original."""
+    by_id = {question.id: question for question in questions}
+    for question in questions:
+        if question.rewords is None:
+            continue
+        original = by_id.get(question.rewords)
+        expected = (question.answerable, question.document, question.page)
+        if original is None or (original.answerable, original.document, original.page) != expected:
+            raise ValueError(f"{question.id} must expect the same page as {question.rewords}")
 
 
 def spread(questions: Sequence[EvalQuestion], count: int | None) -> list[EvalQuestion]:

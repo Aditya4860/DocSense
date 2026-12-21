@@ -91,11 +91,16 @@ def as_number(flag: bool | None) -> float | None:
 
 
 def summarize(results: Sequence[EvalResult]) -> dict[str, float | None]:
+    """Hit rate and MRR are over questions in the documents' own wording, as in every earlier
+    run, so they stay comparable; the everyday rewordings get a hit rate of their own."""
     answerable = [result for result in results if result.answerable]
+    document = [result for result in answerable if result.wording == "document"]
+    everyday = [result for result in answerable if result.wording == "everyday"]
     latencies = [float(result.latency_ms) for result in results]
     return {
-        "hit_rate": mean(as_number(result.hit) for result in answerable),
-        "mrr": mean(result.reciprocal_rank for result in answerable),
+        "hit_rate": mean(as_number(result.hit) for result in document),
+        "hit_rate_everyday": mean(as_number(result.hit) for result in everyday),
+        "mrr": mean(result.reciprocal_rank for result in document),
         "refusal_accuracy": mean(as_number(refusal_correct(result)) for result in results),
         "faithfulness": mean(result.faithfulness for result in results),
         "correctness": mean(result.correctness for result in answerable),

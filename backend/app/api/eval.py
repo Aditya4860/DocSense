@@ -49,6 +49,7 @@ class EvalResultOut(BaseModel):
     question_id: str
     question: str
     answerable: bool
+    wording: str
     expected_document: str | None
     expected_page: int | None
     retrieved: list[dict[str, Any]]

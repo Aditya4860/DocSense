@@ -61,6 +61,7 @@ function Expected({ result }: { result: EvalQuestionResult }) {
   }
   return (
     <span>
+      {result.wording === "everyday" && "Everyday wording · "}
       Expected {documentTitle(result.expected_document ?? "")}, p.{result.expected_page}
     </span>
   );
@@ -70,6 +71,9 @@ const wholePercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
 function Verdict({ result }: { result: EvalQuestionResult }) {
   if (result.refused) return <p>Declined</p>;
+  if (!result.answerable && result.refused === null) {
+    return <p className="text-muted-foreground">No decision</p>;
+  }
   if (!result.answerable) return <p>Not declined</p>;
   if (result.correctness === null) return <p className="text-muted-foreground">Not judged</p>;
   return (

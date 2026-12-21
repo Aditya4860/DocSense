@@ -90,6 +90,7 @@ def retrieval_result(
         question_id=question.id,
         question=question.question,
         answerable=question.answerable,
+        wording=question.wording,
         expected_document=question.document,
         expected_page=question.page,
         retrieved=[

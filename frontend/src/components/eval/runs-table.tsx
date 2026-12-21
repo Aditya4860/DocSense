@@ -20,6 +20,7 @@ import { configLabel, isRetrievalOnly, METRICS, metricValue, type MetricDef } fr
 
 const COLUMNS: { metric: MetricDef; header: string; className?: string }[] = [
   { metric: METRICS.hit_rate, header: "Hit rate" },
+  { metric: METRICS.hit_rate_everyday, header: "Everyday", className: "hidden sm:table-cell" },
   { metric: METRICS.mrr, header: "MRR", className: "hidden sm:table-cell" },
   { metric: METRICS.correctness, header: "Correct", className: "hidden md:table-cell" },
   { metric: METRICS.faithfulness, header: "Faithful", className: "hidden md:table-cell" },
