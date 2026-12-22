@@ -109,6 +109,13 @@ All phases pass. Optional follow-ups:
    page; another visitor (and a request without the header) lists only the 6 samples, gets 404
    deleting it, 403 deleting a sample, "Conversation not found." on its chat link; a 32-page PDF
    is refused with the reason.
+8. Done 2026-12-22: asking about one document. Each ready row on the Documents page has an Ask
+   link (`/?doc=<id>`) that opens the chat searching that document only; the chat's start screen
+   lists the user's own ready documents as cards that narrow the scope the same way (shown
+   pressed while chosen, beside 2 sample questions instead of 4). The scope keeps only ready ids
+   (`readyScope`), so a deleted document's link searches everything rather than nothing. Checked
+   in Edge against a demo-mode API with a stub LLM: the link appears once the upload is ready,
+   both sources of a scoped question come from the upload, mobile has no horizontal overflow.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

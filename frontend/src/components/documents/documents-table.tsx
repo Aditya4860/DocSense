@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileText, Trash2 } from "lucide-react";
+import { FileText, MessageSquareText, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { StatusBadge } from "@/components/documents/status-badge";
@@ -67,10 +68,23 @@ function DeleteButton({ document }: { document: DocumentInfo }) {
   );
 }
 
-function SkeletonRows({ columns }: { columns: number }) {
+/** Opens the chat searching this document only. */
+function AskButton({ document }: { document: DocumentInfo }) {
+  return (
+    <Button variant="ghost" size="icon-sm" asChild className="text-muted-foreground hover:text-primary">
+      <Link href={`/?doc=${document.id}`} aria-label={`Ask about ${document.name}`} title="Ask about this document">
+        <MessageSquareText />
+      </Link>
+    </Button>
+  );
+}
+
+const COLUMNS = 6;
+
+function SkeletonRows() {
   return [0, 1, 2].map((i) => (
     <TableRow key={i}>
-      <TableCell colSpan={columns}>
+      <TableCell colSpan={COLUMNS}>
         <Skeleton className="h-6 w-full" />
       </TableCell>
     </TableRow>
@@ -78,8 +92,22 @@ function SkeletonRows({ columns }: { columns: number }) {
 }
 
 interface DocumentsTableProps {
-  /** Which rows get a delete button; leave out for a read-only library (no actions column). */
+  /** Which rows get a delete button; leave out for a read-only library. */
   deletable?: (document: DocumentInfo) => boolean;
+}
+
+function RowActions({ document, deletable }: { document: DocumentInfo } & DocumentsTableProps) {
+  return (
+    <div className="flex justify-end gap-0.5">
+      {document.status === "ready" ? <AskButton document={document} /> : null}
+      {deletable === undefined ? null : deletable(document) ? (
+        <DeleteButton document={document} />
+      ) : (
+        // Keeps the ask buttons in one column when only some rows can be deleted.
+        <span aria-hidden className="size-7" />
+      )}
+    </div>
+  );
 }
 
 function Details({ document }: { document: DocumentInfo }) {
@@ -93,7 +121,6 @@ function Details({ document }: { document: DocumentInfo }) {
 
 export function DocumentsTable({ deletable }: DocumentsTableProps) {
   const { data: documents, isPending, isError, error } = useDocuments();
-  const canDelete = deletable !== undefined;
 
   if (isError) {
     return <p className="rounded-xl border p-6 text-center text-destructive">{error.message}</p>;
@@ -116,16 +143,14 @@ export function DocumentsTable({ deletable }: DocumentsTableProps) {
             <TableHead className="hidden text-right sm:table-cell">Chunks</TableHead>
             <TableHead className="w-px">Status</TableHead>
             <TableHead className="hidden md:table-cell">Uploaded</TableHead>
-            {canDelete ? (
-              <TableHead className="w-12">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            ) : null}
+            <TableHead className="w-px pr-3">
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {isPending ? (
-            <SkeletonRows columns={canDelete ? 6 : 5} />
+            <SkeletonRows />
           ) : (
             documents.map((document) => (
               <TableRow key={document.id}>
@@ -161,9 +186,9 @@ export function DocumentsTable({ deletable }: DocumentsTableProps) {
                 <TableCell className="hidden text-muted-foreground md:table-cell">
                   {formatDate(document.created_at)}
                 </TableCell>
-                {canDelete ? (
-                  <TableCell>{deletable(document) ? <DeleteButton document={document} /> : null}</TableCell>
-                ) : null}
+                <TableCell className="pr-3">
+                  <RowActions document={document} deletable={deletable} />
+                </TableCell>
               </TableRow>
             ))
           )}

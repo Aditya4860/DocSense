@@ -11,6 +11,13 @@ import type { DocumentInfo } from "@/lib/types";
 /** `null` means every ready document. */
 export type Scope = string[] | null;
 
+/** The scope's ready documents, or `null` for all: an id that isn't ready never narrows a search. */
+export function readyScope(scope: Scope, documents: DocumentInfo[]): Scope {
+  if (scope === null) return null;
+  const ids = scope.filter((id) => documents.some((d) => d.id === id));
+  return ids.length > 0 && ids.length < documents.length ? ids : null;
+}
+
 export function scopeLabel(scope: Scope, documents: DocumentInfo[]): string {
   if (scope === null) return "All documents";
   if (scope.length === 1) {

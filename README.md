@@ -53,7 +53,9 @@ docker compose up --build   # then open http://localhost:3000
 The first build downloads the embedding and reranker models into the image (about 1.1 GB). On
 first start the backend ingests the six sample PDFs (NIST AI and cybersecurity standards, 357
 pages; about 3 minutes on a laptop CPU). The Documents page shows their progress, and the chat
-suggests questions once they are ready. Upload your own PDFs on the Documents page.
+suggests questions once they are ready. Upload your own PDFs on the Documents page; each row's
+Ask button (and a card on the chat's start screen for each of your uploads) opens the chat
+searching that one document.
 
 Without Docker (Python 3.11 with [uv](https://docs.astral.sh/uv/), Node 22 with pnpm), with
 `QDRANT_URL` left empty as in `.env.example`, Qdrant runs embedded under `backend/storage/qdrant`:
@@ -403,7 +405,8 @@ be traced from the browser's network panel to the server log.
   `POST /chat` (SSE), conversation history and answer feedback.
 - Phase 3 (frontend): done. Chat with streamed answers, a step indicator and citation chips; a
   sources pane whose cards open the PDF at the cited page with the snippet highlighted; chat
-  history, document scope, feedback and copy; a documents page with drag-and-drop upload,
+  history, document scope (one click from a document's Ask button or the start screen's cards
+  for your own uploads), feedback and copy; a documents page with drag-and-drop upload,
   live status and delete; dark mode and a tabbed mobile layout. Screenshots in
   `docs/screenshots/`.
 - Phase 4 (evaluation): done. A hand-checked 243-question test set (95 everyday rewordings and 29

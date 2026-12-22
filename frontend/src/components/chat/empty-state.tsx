@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowUpRight, Files, TriangleAlert, Upload } from "lucide-react";
+import { ArrowUpRight, FileText, Files, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { plural } from "@/lib/format";
 import { canUpload, useHealth } from "@/lib/queries";
 import type { DocumentInfo } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 /** Starter questions for the bundled sample PDFs, shown only while that sample is ready. */
 const SUGGESTIONS: Array<{ file: string; label: string; question: string }> = [
@@ -42,6 +44,11 @@ const SUGGESTIONS: Array<{ file: string; label: string; question: string }> = [
   },
 ];
 const MAX_SUGGESTIONS = 4;
+/** Sample questions kept beside the visitor's own documents. */
+const SUGGESTIONS_BESIDE_OWN = 2;
+
+const CARD =
+  "group flex h-full w-full flex-col gap-1 rounded-xl border p-3.5 text-left transition-colors outline-none hover:border-primary/40 hover:bg-accent/50 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 function LlmNotice() {
   const { data: health } = useHealth();
@@ -63,6 +70,50 @@ interface EmptyStateProps {
   /** While true, placeholder cards hold the suggestions' place, so nothing below them jumps. */
   loading: boolean;
   onAsk: (question: string) => void;
+  /** Narrows the search to one document. */
+  onAskAbout: (documentId: string) => void;
+  /** The document the search is narrowed to, if it is just one. */
+  activeId: string | null;
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return <h2 className="text-left text-xs font-medium text-muted-foreground">{children}</h2>;
+}
+
+type OwnDocumentsProps = Pick<EmptyStateProps, "documents" | "onAskAbout" | "activeId">;
+
+/** The documents the user uploaded: a card narrows the search to one of them. */
+function OwnDocuments({ documents, onAskAbout, activeId }: OwnDocumentsProps) {
+  return (
+    <ul className="grid w-full gap-2 sm:grid-cols-2">
+      {documents.map((document) => (
+        <li key={document.id}>
+          <button
+            type="button"
+            onClick={() => onAskAbout(document.id)}
+            aria-pressed={document.id === activeId}
+            className={cn(CARD, "aria-pressed:border-primary/60 aria-pressed:bg-primary/5")}
+          >
+            <span className="flex w-full items-start justify-between gap-2 font-medium">
+              <span className="flex min-w-0 items-center gap-2">
+                <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate" title={document.name}>
+                  {document.name}
+                </span>
+              </span>
+              <ArrowUpRight
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+              />
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Ask about this PDF only · {plural(document.page_count, "page")}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function SuggestionSkeletons() {
@@ -77,10 +128,17 @@ function SuggestionSkeletons() {
   );
 }
 
-export function EmptyState({ documents, loading, onAsk }: EmptyStateProps) {
+export function EmptyState({ documents, loading, onAsk, onAskAbout, activeId }: EmptyStateProps) {
   const { data: health } = useHealth();
-  const ready = new Set(documents.filter((d) => d.status === "ready").map((d) => d.name));
-  const suggestions = SUGGESTIONS.filter((s) => ready.has(s.file)).slice(0, MAX_SUGGESTIONS);
+  const readyDocuments = documents.filter((d) => d.status === "ready");
+  const own = readyDocuments.filter((d) => !d.is_sample).slice(0, MAX_SUGGESTIONS);
+  const ready = new Set(readyDocuments.map((d) => d.name));
+  const suggestions = SUGGESTIONS.filter((s) => ready.has(s.file)).slice(
+    0,
+    own.length > 0 ? SUGGESTIONS_BESIDE_OWN : MAX_SUGGESTIONS,
+  );
+  const titled = own.length > 0 && suggestions.length > 0;
+  const uploadLabel = own.length > 0 ? "Upload another PDF" : "Upload your own PDF";
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-4 py-12 text-center">
@@ -95,32 +153,37 @@ export function EmptyState({ documents, loading, onAsk }: EmptyStateProps) {
       </div>
       <LlmNotice />
       {loading ? <SuggestionSkeletons /> : null}
+      {!loading && own.length > 0 ? (
+        <section className="w-full space-y-2">
+          <SectionTitle>Your documents</SectionTitle>
+          <OwnDocuments documents={own} onAskAbout={onAskAbout} activeId={activeId} />
+        </section>
+      ) : null}
       {!loading && suggestions.length > 0 ? (
-        <ul className="grid w-full gap-2 sm:grid-cols-2">
-          {suggestions.map((suggestion) => (
-            <li key={suggestion.question}>
-              <button
-                type="button"
-                onClick={() => onAsk(suggestion.question)}
-                className="group flex h-full w-full flex-col gap-1 rounded-xl border p-3.5 text-left transition-colors outline-none hover:border-primary/40 hover:bg-accent/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <span className="flex items-start justify-between gap-2 font-medium">
-                  {suggestion.question}
-                  <ArrowUpRight
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
-                  />
-                </span>
-                <span className="text-xs text-muted-foreground">{suggestion.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <section className="w-full space-y-2">
+          {titled ? <SectionTitle>Or try a sample question</SectionTitle> : null}
+          <ul className="grid w-full gap-2 sm:grid-cols-2">
+            {suggestions.map((suggestion) => (
+              <li key={suggestion.question}>
+                <button type="button" onClick={() => onAsk(suggestion.question)} className={CARD}>
+                  <span className="flex items-start justify-between gap-2 font-medium">
+                    {suggestion.question}
+                    <ArrowUpRight
+                      aria-hidden
+                      className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                    />
+                  </span>
+                  <span className="text-xs text-muted-foreground">{suggestion.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <Button variant="outline" asChild>
         <Link href="/documents">
           {canUpload(health) ? <Upload aria-hidden /> : <Files aria-hidden />}
-          {canUpload(health) ? "Upload your own PDF" : "See the sample documents"}
+          {canUpload(health) ? uploadLabel : "See the sample documents"}
         </Link>
       </Button>
     </div>

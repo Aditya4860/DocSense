@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Composer, type ComposerHandle } from "@/components/chat/composer";
 import { ConversationSidebar } from "@/components/chat/conversation-sidebar";
-import { type Scope } from "@/components/chat/document-scope";
+import { readyScope, type Scope } from "@/components/chat/document-scope";
 import { EmptyState } from "@/components/chat/empty-state";
 import { MessageList } from "@/components/chat/message-list";
 import { useChat, type UiMessage } from "@/components/chat/use-chat";
@@ -36,11 +36,17 @@ function statusLine(scope: Scope, readyCount: number, last: UiMessage | undefine
   return parts.join(" · ");
 }
 
-/** `conversationId` comes from the URL (`/?c=...`), read on the server so the page prerenders. */
-export function ChatPage({ conversationId }: { conversationId: string | null }) {
+interface ChatPageProps {
+  conversationId: string | null;
+  /** Starts the chat searching this document only (a document's Ask button links to `/?doc=...`). */
+  documentId: string | null;
+}
+
+/** Both props come from the URL (`/?c=...`, `/?doc=...`), read on the server so the page prerenders. */
+export function ChatPage({ conversationId, documentId }: ChatPageProps) {
   const router = useRouter();
   const composerRef = useRef<ComposerHandle>(null);
-  const [scope, setScope] = useState<Scope>(null);
+  const [chosenScope, setScope] = useState<Scope>(documentId ? [documentId] : null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [tab, setTab] = useState<MobileTab>("chat");
   const [sourcesCollapsed, setSourcesCollapsed] = useState(false);
@@ -54,6 +60,7 @@ export function ChatPage({ conversationId }: { conversationId: string | null }) 
   const { reset } = chat;
   const { data: allDocuments = [], isPending: documentsLoading } = useDocuments();
   const readyDocuments = useMemo(() => allDocuments.filter((d) => d.status === "ready"), [allDocuments]);
+  const scope = readyScope(chosenScope, readyDocuments);
 
   const answers = chat.messages.filter((m) => m.role === "assistant");
   const lastAnswer = answers.at(-1);
@@ -86,8 +93,12 @@ export function ChatPage({ conversationId }: { conversationId: string | null }) 
 
   const ask = (question: string) => {
     setSelection(null);
-    const documentIds = scope?.filter((id) => readyDocuments.some((d) => d.id === id)) ?? null;
-    void chat.ask(question, documentIds && documentIds.length > 0 ? documentIds : null);
+    void chat.ask(question, scope);
+  };
+
+  const askAbout = (id: string) => {
+    setScope([id]);
+    composerRef.current?.focus();
   };
 
   const showTab = (value: MobileTab) => {
@@ -153,7 +164,13 @@ export function ChatPage({ conversationId }: { conversationId: string | null }) 
         >
           {chat.messages.length === 0 && !chat.loading ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <EmptyState documents={allDocuments} loading={documentsLoading} onAsk={ask} />
+              <EmptyState
+                documents={allDocuments}
+                loading={documentsLoading}
+                onAsk={ask}
+                onAskAbout={askAbout}
+                activeId={scope?.length === 1 ? scope[0] : null}
+              />
             </div>
           ) : (
             <MessageList
