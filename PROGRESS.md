@@ -97,6 +97,12 @@ All phases pass. Optional follow-ups:
    batch and waits as "queued" behind another; the index lock covers only the writes, so a
    delete no longer waits for a slow embedding. Measured locally on one thread: 32 pages in 34 s
    (embedding 27 s), 64 pages in 85 s; the CI render-image job times a 20-page upload at 0.1 CPU.
+   Its first run failed within 24 s (most likely memory: uploads were never indexed under 512 MB
+   before, since the samples are baked at build time). Measured locally: pdfplumber kept every
+   page's layout until the file closed (+149 MB for 32 pages; closing each page: +13 MB), and
+   embedding 16 passages per call needs ~70 MB more than 1 (EMBED_BATCH_SIZE, 1 on Render; as
+   fast on one thread, 3x slower on all cores, so 16 stays the default). The CI step now writes
+   its reason as an annotation on failure (job logs need sign-in) and its timing as a notice.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

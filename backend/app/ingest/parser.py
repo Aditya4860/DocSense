@@ -157,4 +157,10 @@ def parse_pdf(path: Path, ocr: OcrFn = ocr_page) -> list[ParsedPage]:
         if pdf.needs_pass:
             raise PdfError("This PDF is password-protected.")
         with pdfplumber.open(path) as plumber:
-            return [parse_page(page, plumber.pages[page.number], ocr) for page in pdf.pages()]
+            parsed = []
+            for page in pdf.pages():
+                plumber_page = plumber.pages[page.number]
+                parsed.append(parse_page(page, plumber_page, ocr))
+                # pdfplumber keeps every page's layout until closed: memory would grow per page.
+                plumber_page.close()
+            return parsed

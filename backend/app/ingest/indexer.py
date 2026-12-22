@@ -29,7 +29,6 @@ from app.vector_store import get_qdrant
 logger = logging.getLogger(__name__)
 
 UPSERT_BATCH = 128
-EMBED_BATCH = 16
 # The share of an ingestion that parsing takes (embedding is most of the rest), for progress.
 PARSED_SHARE = 0.1
 POINT_NAMESPACE = uuid.UUID("5f0d6c2e-6a43-4d0b-9a64-2f3b1e7c9d10")
@@ -98,10 +97,10 @@ def rebuild_bm25(session: Session) -> None:
 
 def embed_chunks(chunks: list[TextChunk], report: Progress) -> list[list[float]]:
     """Embed in batches, reporting the share of the whole ingestion done after each one."""
-    embedder = get_embedder()
+    embedder, size = get_embedder(), get_settings().embed_batch_size
     vectors: list[list[float]] = []
-    for start in range(0, len(chunks), EMBED_BATCH):
-        batch = chunks[start : start + EMBED_BATCH]
+    for start in range(0, len(chunks), size):
+        batch = chunks[start : start + size]
         vectors.extend(embedder.embed_documents([chunk.text for chunk in batch]))
         report(PARSED_SHARE + (1 - PARSED_SHARE) * len(vectors) / len(chunks))
     return vectors

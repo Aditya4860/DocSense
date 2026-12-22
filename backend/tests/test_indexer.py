@@ -155,7 +155,8 @@ def test_ingestion_reports_progress_batch_by_batch(
     document_id = add_document(fixture_pdf)
     embedder = GatedEmbedder(document_id)
     monkeypatch.setattr(indexer, "get_embedder", lambda: embedder)
-    monkeypatch.setattr(indexer, "EMBED_BATCH", 1)
+    monkeypatch.setenv("EMBED_BATCH_SIZE", "1")
+    get_settings.cache_clear()
 
     ingest_document(document_id)
 

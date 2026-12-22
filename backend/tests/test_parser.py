@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pymupdf
 import pytest
+from pdfplumber.page import Page as PlumberPage
 
+from app.ingest import parser
 from app.ingest.parser import (
     ParsedPage,
     PdfError,
@@ -83,6 +85,29 @@ def test_rejects_a_file_that_is_not_a_pdf(tmp_path: Path) -> None:
 
     with pytest.raises(PdfError, match="could not be read"):
         parse_pdf(path)
+
+
+def test_each_page_layout_is_freed_once_parsed(
+    fixture_pdf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """pdfplumber keeps a page's layout until it is closed: 150 MB for a 32-page PDF."""
+    events: list[str] = []
+    parse_page, close = parser.parse_page, PlumberPage.close
+
+    def parsing(page: pymupdf.Page, plumber_page: PlumberPage, ocr: object) -> ParsedPage:
+        events.append(f"parse {page.number + 1}")
+        return parse_page(page, plumber_page, lambda _: "")
+
+    def closing(self: PlumberPage) -> None:
+        events.append(f"close {self.page_number}")
+        close(self)
+
+    monkeypatch.setattr(parser, "parse_page", parsing)
+    monkeypatch.setattr(PlumberPage, "close", closing)
+
+    parse_pdf(fixture_pdf)
+
+    assert events[:6] == ["parse 1", "close 1", "parse 2", "close 2", "parse 3", "close 3"]
 
 
 def test_counts_pages_without_parsing(fixture_pdf: Path) -> None:

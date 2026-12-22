@@ -83,7 +83,7 @@ jobs:
       LIMITS: --memory=512m --memory-swap=512m --cpus=0.1
       DEMO_ENV: >-
         -e RETRIEVAL_MODE=hybrid -e DEMO_MODE=true -e MODEL_THREADS=1 -e HF_HUB_OFFLINE=1
-        -e MAX_UPLOAD_MB=10 -e MAX_UPLOAD_PAGES=30
+        -e MAX_UPLOAD_MB=10 -e MAX_UPLOAD_PAGES=30 -e EMBED_BATCH_SIZE=1
         -e LOG_FORMAT=text -e CORS_ORIGINS=https://docsense.vercel.app/
     steps:
       - uses: actions/checkout@v4
@@ -119,10 +119,16 @@ jobs:
           test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
       - name: A visitor's upload is indexed within the limits and kept private
         run: |
-          docker exec api python -c "import pymupdf; pdf = pymupdf.open(); \
+          # On failure, say why in an annotation (readable without access to the job log).
+          trap 'echo "::error title=Upload check failed at line $LINENO::state=${state:-none} \
+            api $(docker inspect -f "running={{.State.Running}} oom={{.State.OOMKilled}}" api) \
+            $(docker stats --no-stream --format "mem={{.MemUsage}}" api 2>/dev/null) \
+            $(docker logs --tail 40 api 2>&1 | grep -iE "error|exception|traceback|failed|killed" \
+            | tail -8 | tr "\n" " " | cut -c1-1500)"' ERR
+          # Cut a 20-page PDF in a throwaway container, outside the API's 512 MB.
+          docker run --rm docsense-render python -c "import sys, pymupdf; pdf = pymupdf.open(); \
             pdf.insert_pdf(pymupdf.open('data/samples/nist_csf_2_0.pdf'), to_page=19); \
-            pdf.save('/tmp/twenty.pdf')"
-          docker cp api:/tmp/twenty.pdf twenty.pdf
+            sys.stdout.buffer.write(pdf.tobytes())" > twenty.pdf
           visitor='X-Visitor-Id: ci-visitor-0123456789'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "$visitor" \
             -F 'files=@backend/data/samples/nist_ai_600_1_genai_profile.pdf;type=application/pdf' \
@@ -138,12 +144,13 @@ jobs:
             sleep 10
           done
           case "$state" in ready*) ;; *) exit 1;; esac
-          echo "20 pages indexed in $(( $(date +%s) - start )) s"
+          took=$(( $(date +%s) - start ))
+          echo "20 pages indexed in $took s"
           curl -sf -H 'X-Visitor-Id: someone-else-0123456789' localhost:8000/documents \
             | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d) == 6, d; \
             print('another visitor sees', len(d), 'documents')"
           peak_kb=$(docker exec api awk '/VmHWM/ {print $2}' /proc/1/status)
-          echo "API peak memory $(( peak_kb / 1024 )) MB"
+          echo "::notice title=Upload indexing at 0.1 CPU::20 pages in $took s, API peak $(( peak_kb / 1024 )) MB"
           test "$peak_kb" -lt $(( 450 * 1024 ))
           test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
       - if: always()

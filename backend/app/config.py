@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     model_cache_dir: Path = BACKEND_DIR / ".models"
     # CPU threads per model; 0 lets ONNX Runtime use every core. Set 1 on a fractional-CPU host.
     model_threads: int = Field(default=0, ge=0)
+    # Passages embedded per model call while indexing an upload: 16 is ~3x faster than 1 on
+    # several cores; on one thread they are as fast and 1 needs ~70 MB less (a 512 MB host).
+    embed_batch_size: int = Field(default=16, gt=0)
 
     qdrant_url: str = ""
     qdrant_api_key: SecretStr = SecretStr("")

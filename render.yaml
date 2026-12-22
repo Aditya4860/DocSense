@@ -41,6 +41,9 @@ services:
         value: "false"
       - key: MODEL_THREADS
         value: "1"
+      # Index uploads one passage at a time: as fast on one thread, and lighter on 512 MB.
+      - key: EMBED_BATCH_SIZE
+        value: "1"
       - key: HF_HUB_OFFLINE
         value: "1"
       - key: FORWARDED_ALLOW_IPS
