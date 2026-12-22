@@ -103,6 +103,12 @@ All phases pass. Optional follow-ups:
    embedding 16 passages per call needs ~70 MB more than 1 (EMBED_BATCH_SIZE, 1 on Render; as
    fast on one thread, 3x slower on all cores, so 16 stays the default). The CI step now writes
    its reason as an annotation on failure (job logs need sign-in) and its timing as a notice.
+   With both fixes the job passes: 20 pages in 40-101 s at 0.1 CPU (runner speed varies); API
+   peak 417 MB before the upload, 468 MB after (MALLOC_ARENA_MAX=2; the gate is 490 of 512).
+   Checked live on 2026-12-22: a 2-page upload ready in ~3 s, its answer cited it and opened its
+   page; another visitor (and a request without the header) lists only the 6 samples, gets 404
+   deleting it, 403 deleting a sample, "Conversation not found." on its chat link; a 32-page PDF
+   is refused with the reason.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

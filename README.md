@@ -341,8 +341,8 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   instead, keyed by a random id the browser keeps rather than a login: clearing site data loses
   access to it, and a visitor's PDF opens for anyone given its unlisted file link. Those uploads
   live on Render's wiped-on-sleep disk and are deleted after two hours anyway.
-- Indexing an upload on the demo's 0.1 CPU is slow (embedding dominates), hence the 30-page
-  limit and the progress shown while it runs.
+- Indexing an upload on the demo's 0.1 CPU is slow (embedding dominates): a 20-page PDF takes
+  40-100 s, hence the 30-page limit and the progress shown while it runs.
 - Answers cite pages, not exact lines; the viewer highlights the cited passage within the page.
 
 ## Deploy
