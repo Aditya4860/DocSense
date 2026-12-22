@@ -1,4 +1,4 @@
-# DocSense
+  # DocSense
 
 RAG question answering over PDFs with page-level citations and a measured-quality evaluation dashboard.
 Monorepo: `backend/` (FastAPI, Python 3.11) and `frontend/` (Next.js 15, TypeScript).

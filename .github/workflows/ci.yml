@@ -83,7 +83,7 @@ jobs:
       LIMITS: --memory=512m --memory-swap=512m --cpus=0.1
       DEMO_ENV: >-
         -e RETRIEVAL_MODE=hybrid -e DEMO_MODE=true -e MODEL_THREADS=1 -e HF_HUB_OFFLINE=1
-        -e MAX_UPLOAD_MB=10 -e MAX_UPLOAD_PAGES=30 -e EMBED_BATCH_SIZE=1
+        -e MAX_UPLOAD_MB=10 -e MAX_UPLOAD_PAGES=30 -e EMBED_BATCH_SIZE=1 -e MALLOC_ARENA_MAX=2
         -e LOG_FORMAT=text -e CORS_ORIGINS=https://docsense.vercel.app/
     steps:
       - uses: actions/checkout@v4
@@ -133,6 +133,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "$visitor" \
             -F 'files=@backend/data/samples/nist_ai_600_1_genai_profile.pdf;type=application/pdf' \
             localhost:8000/documents)" = 413
+          mem() { docker exec api awk -v k="$1:" '$1 == k {print int($2 / 1024)}' /proc/1/status; }
+          before=$(mem VmHWM)
           start=$(date +%s)
           curl -sf -H "$visitor" -F 'files=@twenty.pdf;type=application/pdf' localhost:8000/documents
           for i in $(seq 1 120); do
@@ -149,9 +151,12 @@ jobs:
           curl -sf -H 'X-Visitor-Id: someone-else-0123456789' localhost:8000/documents \
             | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d) == 6, d; \
             print('another visitor sees', len(d), 'documents')"
-          peak_kb=$(docker exec api awk '/VmHWM/ {print $2}' /proc/1/status)
-          echo "::notice title=Upload indexing at 0.1 CPU::20 pages in $took s, API peak $(( peak_kb / 1024 )) MB"
-          test "$peak_kb" -lt $(( 450 * 1024 ))
+          peak=$(mem VmHWM)
+          echo "::notice title=Upload indexing at 0.1 CPU::20 pages in $took s; API peak memory \
+            $before MB before the upload, $peak MB after; now $(mem RssAnon) MB own + \
+            $(mem RssFile) MB file-backed"
+          # Render stops the service at 512 MB; keep the peak (shared libraries included) clear of it.
+          test "$peak" -lt 490
           test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
       - if: always()
         run: docker logs api || true

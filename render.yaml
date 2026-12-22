@@ -44,6 +44,9 @@ services:
       # Index uploads one passage at a time: as fast on one thread, and lighter on 512 MB.
       - key: EMBED_BATCH_SIZE
         value: "1"
+      # Two malloc arenas instead of one per thread: memory freed by the indexing thread is reused.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       - key: HF_HUB_OFFLINE
         value: "1"
       - key: FORWARDED_ALLOW_IPS
