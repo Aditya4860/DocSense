@@ -17,7 +17,10 @@ RUN apt-get update \
     && useradd --create-home --uid 1000 app
 WORKDIR /app
 COPY --from=builder --chown=app:app /app /app
+# OMP_THREAD_LIMIT: Tesseract (built with OpenMP) otherwise starts a thread per CPU the machine has,
+# and under a CPU quota such as Render's 0.1 those threads spin and starve each other.
 ENV PATH="/app/.venv/bin:$PATH" \
+    OMP_THREAD_LIMIT=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/app/.cache/huggingface \
     MODEL_CACHE_DIR=/app/.models \
