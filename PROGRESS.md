@@ -34,6 +34,8 @@ Resume point for the build. See PLAN.md for the phase specs and CLAUDE.md for ru
 - Windows dev machine, no Docker installed: run Qdrant embedded (`QDRANT_URL` empty) for local checks.
 - `uv` lives in `%APPDATA%\Python\Python314\Scripts` (added to the user PATH).
 - Network is slow (~50–300 KB/s per connection); model and wheel downloads take a while.
+- Tesseract 5.4.0 (English) in `C:\Program Files\Tesseract-OCR`, not on the PATH: `.env` sets
+  `TESSERACT_CMD` to its full path.
 
 ## Decisions
 - Sample domain: six NIST AI/cybersecurity standards (public domain). The plan implied RBI circulars,
@@ -49,8 +51,9 @@ All phases pass. Optional follow-ups:
    daily requests, which the live demo shares (the allowance refills ~1 request per 14 min).
    A full 119-question judged run, or a `vector` run with the same models for a like-for-like
    comparison, would need several days of quota.
-2. Tesseract on this machine (`winget install --id UB-Mannheim.TesseractOCR`, the user's call)
-   so the real-OCR test stops skipping.
+2. Done 2026-12-23: Tesseract 5.4.0 on this machine (`winget install --id
+   UB-Mannheim.TesseractOCR`, approved by the user), TESSERACT_CMD set in `.env`; the real-OCR
+   test now runs and passes (249 passed, none skipped).
 3. Done 2026-12-21: the false refusal of "What is the minimum length for a password used on its
    own?" (best rerank score 0.195, threshold 0.2; the answer passage was retrieved at rank 3).
    On the test set every answerable question's best score is >= 0.87, so the threshold looked

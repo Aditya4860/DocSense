@@ -69,8 +69,10 @@ cd frontend                                           # in a second terminal
 pnpm install && pnpm dev                              # UI on :3000
 ```
 
-OCR of scanned pages needs [Tesseract](https://github.com/tesseract-ocr/tesseract) on the PATH
-(the Docker image has it); without it, text pages work and image-only pages stay empty.
+OCR of scanned pages needs [Tesseract](https://github.com/tesseract-ocr/tesseract) (the Docker
+image has it); without it, text pages work and image-only pages stay empty. On Windows:
+`winget install --id UB-Mannheim.TesseractOCR`, then either add `C:\Program Files\Tesseract-OCR` to
+the PATH or set `TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe` in `.env`.
 
 Checks: `cd backend && uv run pytest && uv run ruff check . && uv run mypy`, and
 `cd frontend && pnpm lint && pnpm tsc --noEmit && pnpm build`.
