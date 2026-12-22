@@ -1,4 +1,6 @@
 import shutil
+import threading
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -6,6 +8,7 @@ from sqlmodel import Session, col, select
 
 from app.config import get_settings
 from app.db import get_engine, init_db
+from app.ingest import indexer
 from app.ingest.chunker import TextChunk
 from app.ingest.indexer import (
     chunk_point_id,
@@ -121,3 +124,76 @@ def test_vectors_left_by_an_interrupted_attempt_are_replaced(fixture_pdf: Path) 
         document = session.get(Document, document_id)
         assert document is not None
         assert vector_count(document_id) == document.chunk_count
+
+
+def status_of(document_id: str) -> tuple[DocumentStatus, float]:
+    with Session(get_engine()) as session:
+        document = session.get(Document, document_id)
+        assert document is not None
+        return document.status, document.progress
+
+
+class GatedEmbedder(HashEmbedder):
+    """Records the stored progress of `watched` at each batch; waits for `gate` if one is set."""
+
+    def __init__(self, watched: str, gate: threading.Event | None = None) -> None:
+        self.watched, self.gate = watched, gate
+        self.seen: list[float] = []
+        self.started = threading.Event()
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        self.seen.append(status_of(self.watched)[1])
+        self.started.set()
+        if self.gate is not None:
+            assert self.gate.wait(10), "the test never opened the gate"
+        return super().embed_documents(texts)
+
+
+def test_ingestion_reports_progress_batch_by_batch(
+    fixture_pdf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document_id = add_document(fixture_pdf)
+    embedder = GatedEmbedder(document_id)
+    monkeypatch.setattr(indexer, "get_embedder", lambda: embedder)
+    monkeypatch.setattr(indexer, "EMBED_BATCH", 1)
+
+    ingest_document(document_id)
+
+    status, progress = status_of(document_id)
+    assert (status, progress) == (DocumentStatus.READY, 1.0)
+    assert len(embedder.seen) > 1
+    assert embedder.seen[0] == indexer.PARSED_SHARE
+    assert embedder.seen == sorted(embedder.seen)
+    assert embedder.seen[-1] < 1.0
+
+
+def test_a_slow_embedding_queues_other_uploads_but_never_delays_a_deletion(
+    fixture_pdf: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = [tmp_path / f"{name}.pdf" for name in ("slow", "next", "done")]
+    for path in paths:
+        shutil.copy(fixture_pdf, path)
+    slow_id, next_id, done_id = (add_document(path, path.name) for path in paths)
+    ingest_document(done_id)
+    gate = threading.Event()
+    embedder = GatedEmbedder(slow_id, gate)
+    monkeypatch.setattr(indexer, "get_embedder", lambda: embedder)
+    workers = [threading.Thread(target=ingest_document, args=(slow_id,))]
+    workers[0].start()
+    assert embedder.started.wait(10)
+    workers.append(threading.Thread(target=ingest_document, args=(next_id,)))
+    workers[1].start()
+
+    workers[1].join(0.5)  # time to reach the lock, which it cannot take yet
+
+    with Session(get_engine()) as session:
+        done = session.get(Document, done_id)
+        assert done is not None
+        remove_document(session, done)  # would wait for the gate if it took the ingest lock
+        assert session.get(Document, done_id) is None
+    assert status_of(slow_id)[0] == DocumentStatus.PROCESSING
+    assert status_of(next_id)[0] == DocumentStatus.QUEUED
+    gate.set()
+    for worker in workers:
+        worker.join(10)
+    assert [status_of(i)[0] for i in (slow_id, next_id)] == [DocumentStatus.READY] * 2

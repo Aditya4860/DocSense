@@ -9,6 +9,7 @@ import type {
   Rating,
   StartEvalRun,
 } from "@/lib/types";
+import { setVisitorHeader, withVisitor } from "@/lib/visitor";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000")
   .trim()
@@ -42,7 +43,8 @@ export async function errorMessage(response: Response): Promise<string> {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, init);
+  const headers = withVisitor(init?.headers);
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
   if (!response.ok) {
     throw new ApiError(response.status, await errorMessage(response));
   }
@@ -67,6 +69,7 @@ function uploadDocument(file: File, onProgress: (fraction: number) => void): Pro
     const form = new FormData();
     form.append("files", file);
     xhr.open("POST", `${API_URL}/documents`);
+    setVisitorHeader(xhr);
     xhr.responseType = "json";
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(event.loaded / event.total);

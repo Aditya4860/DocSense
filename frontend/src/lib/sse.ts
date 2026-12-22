@@ -1,5 +1,6 @@
 import { API_URL, ApiError, errorMessage } from "@/lib/api";
 import type { ChatEvent, ChatRequest } from "@/lib/types";
+import { withVisitor } from "@/lib/visitor";
 
 const EVENT_NAMES = new Set<ChatEvent["event"]>(["status", "sources", "token", "done", "error"]);
 
@@ -19,7 +20,7 @@ export function parseEvent(block: string): ChatEvent | null {
 export async function* streamChat(body: ChatRequest, signal: AbortSignal): AsyncGenerator<ChatEvent> {
   const response = await fetch(`${API_URL}/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+    headers: withVisitor({ "Content-Type": "application/json", Accept: "text/event-stream" }),
     body: JSON.stringify(body),
     signal,
   });

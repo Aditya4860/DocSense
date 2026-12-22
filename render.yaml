@@ -26,6 +26,17 @@ services:
         value: hybrid
       - key: DEMO_MODE
         value: "true"
+      # Visitors' own uploads: small enough to index on 0.1 CPU in a few minutes.
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: MAX_UPLOAD_PAGES
+        value: "30"
+      - key: VISITOR_MAX_DOCUMENTS
+        value: "3"
+      - key: VISITOR_TTL_MINUTES
+        value: "120"
+      - key: UPLOAD_RATE_LIMIT
+        value: 10/hour
       - key: LOAD_SAMPLES_ON_STARTUP
         value: "false"
       - key: MODEL_THREADS

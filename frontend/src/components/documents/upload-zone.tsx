@@ -30,7 +30,13 @@ function rejection(file: File, maxMb: number): string | null {
   return null;
 }
 
-export function UploadZone({ maxMb }: { maxMb: number }) {
+interface UploadZoneProps {
+  maxMb: number;
+  /** 0: no page limit. */
+  maxPages: number;
+}
+
+export function UploadZone({ maxMb, maxPages }: UploadZoneProps) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -98,7 +104,9 @@ export function UploadZone({ maxMb }: { maxMb: number }) {
           <FileUp aria-hidden className="size-5" />
         </div>
         <p className="font-medium">Drop PDFs here, or click to browse</p>
-        <p className="text-xs text-muted-foreground">Multiple files allowed · up to {maxMb} MB each</p>
+        <p className="text-xs text-muted-foreground">
+          Multiple files allowed · up to {maxMb} MB{maxPages > 0 ? ` and ${maxPages} pages` : ""} each
+        </p>
         <input
           ref={inputRef}
           type="file"

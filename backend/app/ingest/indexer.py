@@ -3,7 +3,7 @@
 import logging
 import threading
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from qdrant_client import QdrantClient
@@ -29,10 +29,18 @@ from app.vector_store import get_qdrant
 logger = logging.getLogger(__name__)
 
 UPSERT_BATCH = 128
+EMBED_BATCH = 16
+# The share of an ingestion that parsing takes (embedding is most of the rest), for progress.
+PARSED_SHARE = 0.1
 POINT_NAMESPACE = uuid.UUID("5f0d6c2e-6a43-4d0b-9a64-2f3b1e7c9d10")
 
-# One ingestion or deletion at a time: the BM25 index is rebuilt as a whole on every change.
+# One document parsed and embedded at a time, for CPU and memory; others wait, still queued.
+INGEST_LOCK = threading.Lock()
+# One index write or deletion at a time: the BM25 index is rebuilt as a whole on every change.
+# Held only for the writing, so a deletion never waits for a slow embedding to finish.
 INDEX_LOCK = threading.Lock()
+
+Progress = Callable[[float], None]
 
 
 def chunk_point_id(document_id: str, chunk_index: int) -> str:
@@ -88,8 +96,20 @@ def rebuild_bm25(session: Session) -> None:
     BM25Index.build(triples).save(get_settings().bm25_path)
 
 
-def index_chunks(session: Session, document: Document, chunks: list[TextChunk]) -> None:
-    vectors = get_embedder().embed_documents([chunk.text for chunk in chunks])
+def embed_chunks(chunks: list[TextChunk], report: Progress) -> list[list[float]]:
+    """Embed in batches, reporting the share of the whole ingestion done after each one."""
+    embedder = get_embedder()
+    vectors: list[list[float]] = []
+    for start in range(0, len(chunks), EMBED_BATCH):
+        batch = chunks[start : start + EMBED_BATCH]
+        vectors.extend(embedder.embed_documents([chunk.text for chunk in batch]))
+        report(PARSED_SHARE + (1 - PARSED_SHARE) * len(vectors) / len(chunks))
+    return vectors
+
+
+def write_index(
+    session: Session, document: Document, chunks: list[TextChunk], vectors: list[list[float]]
+) -> None:
     # Replace whatever an earlier, interrupted or differently chunked ingestion left behind.
     delete_vectors(document.id)
     session.exec(delete(Chunk).where(col(Chunk.document_id) == document.id))
@@ -117,35 +137,43 @@ def _user_error(exc: Exception) -> str:
 
 def _process(session: Session, document: Document) -> None:
     settings = get_settings()
+
+    def report(fraction: float) -> None:
+        document.progress = round(fraction, 3)
+        session.commit()
+
     pages = parse_pdf(Path(document.file_path))
     chunks = chunk_pages(
         document.id, pages, get_tokenizer(), settings.chunk_size, settings.chunk_overlap
     )
     if not chunks:
         raise PdfError("No text could be extracted from this PDF.")
-    index_chunks(session, document, chunks)
-    document.page_count, document.chunk_count = len(pages), len(chunks)
-    document.status, document.error = DocumentStatus.READY, None
+    report(PARSED_SHARE)
+    vectors = embed_chunks(chunks, report)
+    with INDEX_LOCK:
+        write_index(session, document, chunks, vectors)
+        document.page_count, document.chunk_count = len(pages), len(chunks)
+        document.status, document.error = DocumentStatus.READY, None
+        session.commit()
 
 
 def ingest_document(document_id: str) -> None:
     """Background task: index one document and record the outcome on its row."""
-    with Session(get_engine()) as session:
+    with INGEST_LOCK, Session(get_engine()) as session:
         document = session.get(Document, document_id)
         if document is None:
             logger.warning("Document %s vanished before ingestion", document_id)
             return
-        document.status = DocumentStatus.PROCESSING
+        document.status, document.progress = DocumentStatus.PROCESSING, 0.0
         session.commit()
-        with INDEX_LOCK:
-            try:
-                _process(session, document)
-            except Exception as exc:
-                logger.exception("Ingestion failed for %s", document_id)
-                session.rollback()
+        try:
+            _process(session, document)
+        except Exception as exc:
+            logger.exception("Ingestion failed for %s", document_id)
+            session.rollback()
+            with INDEX_LOCK:
                 delete_vectors(document_id)
-                document.status, document.error = DocumentStatus.FAILED, _user_error(exc)
-            session.add(document)
+            document.status, document.error = DocumentStatus.FAILED, _user_error(exc)
             session.commit()
         logger.info("Ingested %s: %s", document.name, document.status)
 

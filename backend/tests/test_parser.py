@@ -8,6 +8,7 @@ from app.ingest.parser import (
     PdfError,
     Table,
     TextBlock,
+    count_pages,
     covers_its_text,
     parse_pdf,
     table_to_markdown,
@@ -82,6 +83,13 @@ def test_rejects_a_file_that_is_not_a_pdf(tmp_path: Path) -> None:
 
     with pytest.raises(PdfError, match="could not be read"):
         parse_pdf(path)
+
+
+def test_counts_pages_without_parsing(fixture_pdf: Path) -> None:
+    assert count_pages(fixture_pdf.read_bytes()) == 3
+
+    with pytest.raises(PdfError, match="could not be read"):
+        count_pages(b"%PDF-1.7 but actually garbage")
 
 
 def test_rejects_password_protected_pdf(tmp_path: Path) -> None:

@@ -66,6 +66,14 @@ def test_document_filter_limits_results(indexed: list[str]) -> None:
     assert {r.document_id for r in results} == {indexed[1]}
 
 
+@pytest.mark.usefixtures("indexed")
+@pytest.mark.parametrize("mode", ["vector", "hybrid", "hybrid_rerank"])
+@pytest.mark.parametrize("none", [[], ()])
+def test_an_empty_document_list_searches_nothing(mode: RetrievalMode, none: list[str]) -> None:
+    """Not every document: in demo mode an empty list can mean "nothing this visitor may see"."""
+    assert retrieve(default_space(), QUERY, mode, 5, none) == []
+
+
 def test_empty_index_returns_nothing() -> None:
     assert retrieve(default_space(), QUERY, "hybrid_rerank", 5) == []
 

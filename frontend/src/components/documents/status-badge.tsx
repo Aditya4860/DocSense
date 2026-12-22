@@ -21,11 +21,18 @@ const ICONS = {
 
 const LABELS = { queued: "Queued", processing: "Processing", ready: "Ready", failed: "Failed" } as const;
 
+function label(document: DocumentInfo): string {
+  if (document.status === "processing" && document.progress > 0) {
+    return `${LABELS.processing} ${Math.floor(document.progress * 100)}%`;
+  }
+  return LABELS[document.status];
+}
+
 export function StatusBadge({ document }: { document: DocumentInfo }) {
   const badge = (
     <Badge variant="outline" className={cn("gap-1", STYLES[document.status])}>
       {ICONS[document.status]}
-      {LABELS[document.status]}
+      <span className="tabular-nums">{label(document)}</span>
     </Badge>
   );
   if (document.status !== "failed" || !document.error) return badge;

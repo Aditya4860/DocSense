@@ -83,6 +83,7 @@ jobs:
       LIMITS: --memory=512m --memory-swap=512m --cpus=0.1
       DEMO_ENV: >-
         -e RETRIEVAL_MODE=hybrid -e DEMO_MODE=true -e MODEL_THREADS=1 -e HF_HUB_OFFLINE=1
+        -e MAX_UPLOAD_MB=10 -e MAX_UPLOAD_PAGES=30
         -e LOG_FORMAT=text -e CORS_ORIGINS=https://docsense.vercel.app/
     steps:
       - uses: actions/checkout@v4
@@ -115,6 +116,35 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8000/eval/runs \
             -H 'content-type: application/json' -d '{"config": "hybrid"}')" = 403
           docker stats --no-stream api
+          test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
+      - name: A visitor's upload is indexed within the limits and kept private
+        run: |
+          docker exec api python -c "import pymupdf; pdf = pymupdf.open(); \
+            pdf.insert_pdf(pymupdf.open('data/samples/nist_csf_2_0.pdf'), to_page=19); \
+            pdf.save('/tmp/twenty.pdf')"
+          docker cp api:/tmp/twenty.pdf twenty.pdf
+          visitor='X-Visitor-Id: ci-visitor-0123456789'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$visitor" \
+            -F 'files=@backend/data/samples/nist_ai_600_1_genai_profile.pdf;type=application/pdf' \
+            localhost:8000/documents)" = 413
+          start=$(date +%s)
+          curl -sf -H "$visitor" -F 'files=@twenty.pdf;type=application/pdf' localhost:8000/documents
+          for i in $(seq 1 120); do
+            state=$(curl -sf -H "$visitor" localhost:8000/documents | python3 -c "import json,sys; \
+              print(next(f\"{d['status']} {d['progress']}\" for d in json.load(sys.stdin) \
+              if d['name'] == 'twenty.pdf'))")
+            echo "$(( $(date +%s) - start )) s: $state"
+            case "$state" in ready*|failed*) break;; esac
+            sleep 10
+          done
+          case "$state" in ready*) ;; *) exit 1;; esac
+          echo "20 pages indexed in $(( $(date +%s) - start )) s"
+          curl -sf -H 'X-Visitor-Id: someone-else-0123456789' localhost:8000/documents \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d) == 6, d; \
+            print('another visitor sees', len(d), 'documents')"
+          peak_kb=$(docker exec api awk '/VmHWM/ {print $2}' /proc/1/status)
+          echo "API peak memory $(( peak_kb / 1024 )) MB"
+          test "$peak_kb" -lt $(( 450 * 1024 ))
           test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
       - if: always()
         run: docker logs api || true

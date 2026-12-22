@@ -77,7 +77,7 @@ def search(
     if mode == "vector":
         return vector_search(space.collection, vector, top_k, document_ids)
     dense = vector_search(space.collection, vector, CANDIDATES, document_ids)
-    allowed = set(document_ids) if document_ids else None
+    allowed = None if document_ids is None else set(document_ids)
     keywords = keyword_query(query, synonyms)
     sparse = load_cached(space.bm25_path).search(keywords, CANDIDATES, allowed)
     limit = rerank_pool if mode == "hybrid_rerank" else top_k

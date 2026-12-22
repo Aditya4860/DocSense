@@ -138,6 +138,16 @@ def parse_page(page: pymupdf.Page, plumber_page: PlumberPage, ocr: OcrFn) -> Par
     return ParsedPage(page.number + 1, text)
 
 
+def count_pages(content: bytes) -> int:
+    """An uploaded PDF's page count, read without parsing its pages."""
+    try:
+        pdf = pymupdf.open(stream=content, filetype="pdf")
+    except (pymupdf.FileDataError, pymupdf.EmptyFileError) as exc:
+        raise PdfError("The file could not be read as a PDF.") from exc
+    with pdf:
+        return int(pdf.page_count)
+
+
 def parse_pdf(path: Path, ocr: OcrFn = ocr_page) -> list[ParsedPage]:
     try:
         pdf = pymupdf.open(path, filetype="pdf")

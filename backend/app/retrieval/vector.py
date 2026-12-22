@@ -22,7 +22,7 @@ class Candidate:
 
 
 def documents_filter(document_ids: Sequence[str] | None) -> Filter | None:
-    if not document_ids:
+    if document_ids is None:
         return None
     return Filter(must=[FieldCondition(key="document_id", match=MatchAny(any=list(document_ids)))])
 
@@ -42,8 +42,9 @@ def to_candidate(point: ScoredPoint | Record, score: float) -> Candidate:
 def vector_search(
     collection: str, query_vector: list[float], limit: int, document_ids: Sequence[str] | None
 ) -> list[Candidate]:
+    """`document_ids` limits the search; None searches every document, [] none."""
     client = get_qdrant()
-    if not client.collection_exists(collection):
+    if (document_ids is not None and not document_ids) or not client.collection_exists(collection):
         return []
     points = client.query_points(
         collection,

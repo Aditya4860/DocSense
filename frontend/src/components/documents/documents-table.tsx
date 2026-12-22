@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
-import { formatBytes, formatDate } from "@/lib/format";
+import { formatBytes, formatDate, formatTime } from "@/lib/format";
 import { isBusy, queryKeys, useDocuments } from "@/lib/queries";
 import type { DocumentInfo } from "@/lib/types";
 
@@ -77,8 +77,23 @@ function SkeletonRows({ columns }: { columns: number }) {
   ));
 }
 
-export function DocumentsTable({ canDelete }: { canDelete: boolean }) {
+interface DocumentsTableProps {
+  /** Which rows get a delete button; leave out for a read-only library (no actions column). */
+  deletable?: (document: DocumentInfo) => boolean;
+}
+
+function Details({ document }: { document: DocumentInfo }) {
+  const size = formatBytes(document.size_bytes);
+  return (
+    <p className="pl-6 text-xs text-muted-foreground">
+      {document.expires_at ? `${size} · Private to you · deleted at ${formatTime(document.expires_at)}` : size}
+    </p>
+  );
+}
+
+export function DocumentsTable({ deletable }: DocumentsTableProps) {
   const { data: documents, isPending, isError, error } = useDocuments();
+  const canDelete = deletable !== undefined;
 
   if (isError) {
     return <p className="rounded-xl border p-6 text-center text-destructive">{error.message}</p>;
@@ -132,7 +147,7 @@ export function DocumentsTable({ canDelete }: { canDelete: boolean }) {
                       </Badge>
                     ) : null}
                   </div>
-                  <p className="pl-6 text-xs text-muted-foreground">{formatBytes(document.size_bytes)}</p>
+                  <Details document={document} />
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums sm:table-cell">
                   {document.page_count || "–"}
@@ -147,9 +162,7 @@ export function DocumentsTable({ canDelete }: { canDelete: boolean }) {
                   {formatDate(document.created_at)}
                 </TableCell>
                 {canDelete ? (
-                  <TableCell>
-                    <DeleteButton document={document} />
-                  </TableCell>
+                  <TableCell>{deletable(document) ? <DeleteButton document={document} /> : null}</TableCell>
                 ) : null}
               </TableRow>
             ))

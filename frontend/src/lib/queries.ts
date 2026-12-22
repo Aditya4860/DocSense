@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
-import type { DocumentInfo, EvalRunSummary } from "@/lib/types";
+import type { DocumentInfo, EvalRunSummary, Health } from "@/lib/types";
 
 export const queryKeys = {
   health: ["health"] as const,
@@ -19,6 +19,11 @@ const POLL_MS = 2000;
 
 export function isBusy(document: DocumentInfo): boolean {
   return document.status === "queued" || document.status === "processing";
+}
+
+/** Whether this server takes uploads (assumed until /health says otherwise). */
+export function canUpload(health: Health | undefined): boolean {
+  return !health?.demo_mode || health.visitor_max_documents > 0;
 }
 
 export function useHealth() {

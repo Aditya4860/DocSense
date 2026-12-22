@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useHealth } from "@/lib/queries";
+import { canUpload, useHealth } from "@/lib/queries";
 import type { DocumentInfo } from "@/lib/types";
 
 /** Starter questions for the bundled sample PDFs, shown only while that sample is ready. */
@@ -119,8 +119,8 @@ export function EmptyState({ documents, loading, onAsk }: EmptyStateProps) {
       ) : null}
       <Button variant="outline" asChild>
         <Link href="/documents">
-          {health?.demo_mode ? <Files aria-hidden /> : <Upload aria-hidden />}
-          {health?.demo_mode ? "See the sample documents" : "Upload your own PDF"}
+          {canUpload(health) ? <Upload aria-hidden /> : <Files aria-hidden />}
+          {canUpload(health) ? "Upload your own PDF" : "See the sample documents"}
         </Link>
       </Button>
     </div>

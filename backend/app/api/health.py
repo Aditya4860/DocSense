@@ -21,6 +21,11 @@ class HealthResponse(BaseModel):
     llm: DependencyState
     demo_mode: bool
     max_upload_mb: int
+    # 0: no page limit.
+    max_upload_pages: int
+    # Demo mode: uploads one browser may keep, and minutes until they are deleted.
+    visitor_max_documents: int
+    visitor_ttl_minutes: int
 
 
 @router.get("/health")
@@ -33,6 +38,9 @@ async def health() -> HealthResponse:
         llm=await llm_state(),
         demo_mode=settings.demo_mode,
         max_upload_mb=settings.max_upload_mb,
+        max_upload_pages=settings.max_upload_pages,
+        visitor_max_documents=settings.visitor_max_documents,
+        visitor_ttl_minutes=settings.visitor_ttl_minutes,
     )
 
 

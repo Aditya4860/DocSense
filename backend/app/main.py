@@ -11,6 +11,7 @@ from slowapi.errors import RateLimitExceeded
 from app.api import chat, documents, eval, health
 from app.config import get_settings
 from app.db import init_db
+from app.expiry import expire_periodically
 from app.ingest.startup import resume_ingestion
 from app.observability import (
     REQUEST_ID_HEADER,
@@ -33,7 +34,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(warm_up)
         adopt_library_loggers()
     resume_ingestion(include_samples=settings.load_samples_on_startup)
+    expiry = asyncio.create_task(expire_periodically()) if settings.demo_mode else None
     yield
+    if expiry is not None:
+        expiry.cancel()
     close_qdrant()
 
 

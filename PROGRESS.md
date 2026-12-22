@@ -85,6 +85,18 @@ All phases pass. Optional follow-ups:
 6. Possible: ask the LLM to restate the question in the documents' terms before searching (one
    extra call per question; the live demo shares a 100-request daily quota), measured on the
    held-out everyday questions, which can only show large effects at 29 questions.
+7. Done 2026-12-22: private, temporary uploads on the public demo (the user's choice over
+   owner-only uploads or none). The browser keeps a random id and sends it as X-Visitor-Id; in
+   demo mode documents and conversations store its sha256 (app/visitors.py), a visitor lists and
+   searches the shared samples plus their own, sees only their own conversations, deletes only
+   their own uploads; file links work by unguessable id. Limits: MAX_UPLOAD_MB=10,
+   MAX_UPLOAD_PAGES=30, VISITOR_MAX_DOCUMENTS=3 (0 turns uploads off), UPLOAD_RATE_LIMIT=10/hour
+   per address, VISITOR_TTL_MINUTES=120 (app/expiry.py, checked every 5 minutes). Conversations
+   were shared between all visitors before this. Fixed on the way: an empty document list searched
+   every document in vector and keyword search. Ingestion now reports progress per embedding
+   batch and waits as "queued" behind another; the index lock covers only the writes, so a
+   delete no longer waits for a slow embedding. Measured locally on one thread: 32 pages in 34 s
+   (embedding 27 s), 64 pages in 85 s; the CI render-image job times a 20-page upload at 0.1 CPU.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel
@@ -102,11 +114,10 @@ Phase 5 notes:
 - The chat page reads `?c=` from server `searchParams` (not useSearchParams) so it prerenders;
   that and lazy-loading the Markdown renderer took mobile Lighthouse from 81-91 to 94-97.
 
-Still owed from Phase 4, after the Gemini quota resets (midnight Pacific; 500 requests/day for
-gemini-3.5-flash-lite, 20/day for gemini-3-flash-preview): LLM-judged runs of `hybrid` and
-`hybrid_rerank` (~200 calls each), then refresh the README results table and the eval
-screenshots. With the API running: `POST /eval/runs {"config": "hybrid"}`; or stop the API and
-`uv run python -m eval.run --config hybrid` (EVAL_REQUEST_INTERVAL=4, EVAL_CONCURRENCY=3 in .env).
+LLM-judged runs of `hybrid` and `hybrid_rerank` were done on a 40-question subset (Next up, 1);
+a full 119-question judged run needs several days of Groq quota. With the API running:
+`POST /eval/runs {"config": "hybrid"}`; or stop the API and
+`uv run python -m eval.run --config hybrid`.
 
 Phase 4 caveats worth keeping in mind:
 - Only retrieval misses were audited for label errors (two dropped: answers on several pages);
@@ -131,8 +142,8 @@ Later-phase notes:
 - Phase 5: reranking 20 pairs takes ~7 s warm on this CPU (search + query embedding ~20 ms) and
   the first query also loads both models (~25 s). Warm-load at startup; try dynamic int8
   quantization of the cross-encoder and keep it only if the eval's hit rate/MRR hold.
-- Phase 5: a stalled provider holds the SSE stream for up to ~3 min (60 s timeout x 3 attempts)
-  before the error event; consider a shorter first-token timeout and fewer retries.
+- Phase 5 (done): a stalled provider used to hold the SSE stream for ~3 min; now LLM_TIMEOUT=30
+  and LLM_MAX_RETRIES=1.
 - Phase 5 or after eval: running page headers (e.g. "Digital Identity Guidelines ...") sit at the
   start of chunks and snippets; consider stripping lines repeated across most pages at parse time.
 - Phase 4: free-tier Gemini rate limits are only shown in the AI Studio dashboard; pace eval calls.

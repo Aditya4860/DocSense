@@ -6,6 +6,11 @@ export interface Health {
   llm: DependencyState;
   demo_mode: boolean;
   max_upload_mb: number;
+  /** 0: no page limit. */
+  max_upload_pages: number;
+  /** Demo mode: uploads one browser may keep (0: uploads off), and minutes until they are deleted. */
+  visitor_max_documents: number;
+  visitor_ttl_minutes: number;
 }
 
 export type DocumentStatus = "queued" | "processing" | "ready" | "failed";
@@ -17,9 +22,13 @@ export interface DocumentInfo {
   error: string | null;
   page_count: number;
   chunk_count: number;
+  /** Share of the ingestion done, 0 to 1, while processing. */
+  progress: number;
   size_bytes: number;
   is_sample: boolean;
   created_at: string;
+  /** Demo mode: when this browser's own upload is deleted; null for shared documents. */
+  expires_at: string | null;
 }
 
 export interface Source {

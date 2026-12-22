@@ -42,7 +42,11 @@ class Document(SQLModel, table=True):
     error: str | None = None
     page_count: int = 0
     chunk_count: int = 0
+    # Share of the ingestion done, 0 to 1, while processing.
+    progress: float = Field(default=0.0, sa_column_kwargs={"server_default": "0"})
     is_sample: bool = False
+    # Demo mode: the hashed id of the browser that uploaded it (app/visitors.py); None is shared.
+    visitor: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
 
 
@@ -60,6 +64,8 @@ class Chunk(SQLModel, table=True):
 class Conversation(SQLModel, table=True):
     id: str = Field(default_factory=new_id, primary_key=True)
     title: str
+    # Demo mode: the hashed id of the browser that started it; None is shared.
+    visitor: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 

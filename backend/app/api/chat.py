@@ -1,4 +1,8 @@
-"""Streaming chat (SSE), conversation history and answer feedback."""
+"""Streaming chat (SSE), conversation history and answer feedback.
+
+In demo mode a visitor sees and continues only their own conversations, and questions search
+the shared documents plus the visitor's own (app/visitors.py).
+"""
 
 import json
 import logging
@@ -15,6 +19,7 @@ from app.db import get_engine, get_session
 from app.llm.base import ChatMessage, LLMError
 from app.models import Conversation, Message, UtcDatetime, utcnow
 from app.rate_limit import limit_chat
+from app.visitors import Visitor, own_conversations, owns, searchable_documents
 
 router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -61,13 +66,24 @@ def sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def start_turn(session: Session, body: ChatRequest) -> tuple[str, list[ChatMessage]]:
-    """Find or create the conversation, load its history, and store the new question."""
-    conversation = session.get(Conversation, body.conversation_id) if body.conversation_id else None
-    if body.conversation_id and conversation is None:
+def get_conversation_or_404(
+    session: Session, conversation_id: str, visitor: str | None
+) -> Conversation:
+    conversation = session.get(Conversation, conversation_id)
+    if conversation is None or not owns(visitor, conversation):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.")
+    return conversation
+
+
+def start_turn(
+    session: Session, body: ChatRequest, visitor: str | None
+) -> tuple[str, list[ChatMessage]]:
+    """Find or create the conversation, load its history, and store the new question."""
+    conversation = None
+    if body.conversation_id:
+        conversation = get_conversation_or_404(session, body.conversation_id, visitor)
     if conversation is None:
-        conversation = Conversation(title=body.question.strip()[:TITLE_CHARS])
+        conversation = Conversation(title=body.question.strip()[:TITLE_CHARS], visitor=visitor)
         session.add(conversation)
         session.flush()
     rows = session.exec(
@@ -106,11 +122,14 @@ def save_answer(conversation_id: str, sources: list[dict[str, Any]], done: dict[
 
 
 async def event_stream(
-    conversation_id: str, body: ChatRequest, history: list[ChatMessage]
+    conversation_id: str,
+    question: str,
+    history: list[ChatMessage],
+    document_ids: list[str] | None,
 ) -> AsyncIterator[str]:
     sources: list[dict[str, Any]] = []
     try:
-        async for event, data in answer_events(body.question, history, body.document_ids):
+        async for event, data in answer_events(question, history, document_ids):
             if event == "sources":
                 sources = data["sources"]
             if event == "done":
@@ -129,26 +148,33 @@ async def event_stream(
 
 @router.post("/chat")
 @limit_chat
-def chat(request: Request, body: ChatRequest, session: SessionDep) -> StreamingResponse:
-    conversation_id, history = start_turn(session, body)
+def chat(
+    request: Request, body: ChatRequest, session: SessionDep, visitor: Visitor
+) -> StreamingResponse:
+    document_ids = searchable_documents(session, visitor, body.document_ids)
+    conversation_id, history = start_turn(session, body, visitor)
     return StreamingResponse(
-        event_stream(conversation_id, body, history),
+        event_stream(conversation_id, body.question, history, document_ids),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 
 @router.get("/conversations")
-def list_conversations(session: SessionDep) -> list[ConversationSummary]:
-    rows = session.exec(select(Conversation).order_by(col(Conversation.updated_at).desc())).all()
+def list_conversations(session: SessionDep, visitor: Visitor) -> list[ConversationSummary]:
+    rows = session.exec(
+        select(Conversation)
+        .where(own_conversations(visitor))
+        .order_by(col(Conversation.updated_at).desc())
+    ).all()
     return [ConversationSummary.model_validate(row, from_attributes=True) for row in rows]
 
 
 @router.get("/conversations/{conversation_id}")
-def get_conversation(conversation_id: str, session: SessionDep) -> ConversationOut:
-    conversation = session.get(Conversation, conversation_id)
-    if conversation is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.")
+def get_conversation(
+    conversation_id: str, session: SessionDep, visitor: Visitor
+) -> ConversationOut:
+    conversation = get_conversation_or_404(session, conversation_id, visitor)
     messages = session.exec(
         select(Message)
         .where(col(Message.conversation_id) == conversation_id)
@@ -163,22 +189,30 @@ def get_conversation(conversation_id: str, session: SessionDep) -> ConversationO
 
 
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_conversation(conversation_id: str, session: SessionDep) -> None:
-    conversation = session.get(Conversation, conversation_id)
-    if conversation is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found.")
-    for message in session.exec(
-        select(Message).where(col(Message.conversation_id) == conversation_id)
-    ).all():
-        session.delete(message)
-    session.delete(conversation)
+def delete_conversation(conversation_id: str, session: SessionDep, visitor: Visitor) -> None:
+    remove_conversation(session, get_conversation_or_404(session, conversation_id, visitor))
     session.commit()
 
 
+def remove_conversation(session: Session, conversation: Conversation) -> None:
+    """Delete a conversation and its messages (the caller commits)."""
+    for message in session.exec(
+        select(Message).where(col(Message.conversation_id) == conversation.id)
+    ).all():
+        session.delete(message)
+    session.delete(conversation)
+
+
 @router.post("/feedback", status_code=status.HTTP_204_NO_CONTENT)
-def feedback(body: FeedbackRequest, session: SessionDep) -> None:
+def feedback(body: FeedbackRequest, session: SessionDep, visitor: Visitor) -> None:
     message = session.get(Message, body.message_id)
-    if message is None or message.role != "assistant":
+    conversation = session.get(Conversation, message.conversation_id) if message else None
+    if (
+        message is None
+        or message.role != "assistant"
+        or conversation is None
+        or not owns(visitor, conversation)
+    ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Message not found.")
     message.feedback = {"up": 1, "down": -1, None: None}[body.rating]
     session.add(message)

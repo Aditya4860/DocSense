@@ -4,7 +4,9 @@ Ask questions about your PDFs and get answers that cite the exact page, with ret
 answer quality measured on a 243-question test set instead of assumed.
 
 **Live demo:** [doc-sense-beryl.vercel.app](https://doc-sense-beryl.vercel.app) (free hosting: after
-15 quiet minutes the server sleeps, and the next visit takes about a minute to wake it).
+15 quiet minutes the server sleeps, and the next visit takes about a minute to wake it). Ask about
+the six sample PDFs, or upload up to three of your own (30 pages each): only your browser sees
+them, and they are deleted after two hours.
 
 ![Asking a question: the answer streams in with citation chips, and a chip opens the PDF at the cited page](docs/demo.gif)
 
@@ -331,10 +333,16 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   it only for wording it anticipated; asking the LLM to restate the question in the documents'
   terms before searching (one more call per question) is the next thing to measure, and 29
   held-out questions can only show large effects.
-- One backend process: uploads are ingested in a background thread, not a job queue, and the rate
-  limit is counted in memory. Embedded Qdrant (local dev) allows one process at a time.
-- No accounts: anyone who can reach the app can upload and delete. `DEMO_MODE=true` limits a
-  public deployment to the sample documents.
+- One backend process: uploads are ingested one at a time in a background thread, not a job
+  queue, and the rate limits are counted in memory. Embedded Qdrant (local dev) allows one
+  process at a time.
+- No accounts. Run locally or privately, anyone who can reach the app shares one library and
+  can upload and delete. The public demo (`DEMO_MODE=true`) gives each browser a private space
+  instead, keyed by a random id the browser keeps rather than a login: clearing site data loses
+  access to it, and a visitor's PDF opens for anyone given its unlisted file link. Those uploads
+  live on Render's wiped-on-sleep disk and are deleted after two hours anyway.
+- Indexing an upload on the demo's 0.1 CPU is slow (embedding dominates), hence the 30-page
+  limit and the progress shown while it runs.
 - Answers cite pages, not exact lines; the viewer highlights the cited passage within the page.
 
 ## Deploy
@@ -348,7 +356,14 @@ Runtime through fastembed, which needs a fraction of PyTorch's memory, and the i
 with `BAKE_SAMPLES=true`: the six samples are indexed into embedded Qdrant and the measured
 evaluation runs are imported at build time. Render's disk is wiped whenever a free service
 sleeps (after 15 minutes without visitors), so nothing has to be rebuilt on a 0.1 CPU at start.
-CI builds this exact image and runs it inside 0.1 CPU and 512 MB before anything is deployed.
+CI builds this exact image and runs it inside 0.1 CPU and 512 MB before anything is deployed,
+including indexing a 20-page upload.
+
+In demo mode the samples are read-only and evaluation runs are off, but visitors can upload:
+each browser sends a random id (`X-Visitor-Id`) and sees the samples plus only its own uploads
+and conversations (`backend/app/visitors.py`). The Blueprint caps uploads at 10 MB and 30 pages,
+three per visitor and 10 an hour per address, and deletes them after 120 minutes
+(`VISITOR_MAX_DOCUMENTS=0` turns uploads off without a redeploy).
 
 1. **Backend (Render)**: sign in with GitHub, choose *New > Blueprint* and pick this repository.
    `render.yaml` describes the service; Render asks for two values:
@@ -402,7 +417,9 @@ be traced from the browser's network panel to the server log.
   Retry-After, keyed on Cloudflare's `CF-Connecting-IP` on Render), upload type and size checks,
   request ids and JSON logs, cached query embeddings, models loaded at startup, interrupted
   ingestion resumed, `DEMO_MODE`, models baked into the backend image. Lighthouse on the chat
-  page: mobile 94-97 performance and 100 accessibility, desktop 100 and 100.
+  page: mobile 94-97 performance and 100 accessibility, desktop 100 and 100. Later: private,
+  temporary uploads for each demo visitor (own documents and conversations, size, page, count
+  and rate limits, expiry), with indexing progress on the Documents page.
 - Deployment: [live demo](https://doc-sense-beryl.vercel.app), backend on Render's free plan and
   frontend on Vercel. Models run on ONNX Runtime so the backend fits 512 MB; the image ships the
   samples and evaluation runs; CI runs that image inside 0.1 CPU and 512 MB; the site shows a

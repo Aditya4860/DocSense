@@ -86,9 +86,19 @@ class Settings(BaseSettings):
     storage_dir: Path = BACKEND_DIR / "storage"
     samples_dir: Path = BACKEND_DIR / "data" / "samples"
     max_upload_mb: int = Field(default=20, gt=0)
+    # Uploads with more pages are refused at once; 0 means no limit.
+    max_upload_pages: int = Field(default=0, ge=0)
     # Browser origins allowed to call the API: comma-separated or a JSON list.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+    # The public demo: samples read-only, no eval runs, and each browser gets a private space
+    # (app/visitors.py) for its own uploads and conversations.
     demo_mode: bool = False
+    # Demo mode: uploads one browser may keep at a time (0 turns uploads off), and minutes until
+    # a visitor's upload, or a conversation untouched that long, is deleted.
+    visitor_max_documents: int = Field(default=3, ge=0)
+    visitor_ttl_minutes: int = Field(default=120, gt=0)
+    # Demo mode: uploads per client address.
+    upload_rate_limit: str = "10/hour"
     rate_limit: str = "20/minute"
     # Request header holding the visitor's address, set by a proxy the client cannot bypass
     # (CF-Connecting-IP behind Cloudflare). Empty: use the connection's address.
@@ -128,7 +138,7 @@ class Settings(BaseSettings):
             raise ValueError(f"{name!r} is not a header name like CF-Connecting-IP")
         return name
 
-    @field_validator("rate_limit")
+    @field_validator("rate_limit", "upload_rate_limit")
     @classmethod
     def _parseable_rate_limit(cls, value: str) -> str:
         parse(value)  # raises ValueError for strings such as "20 a minute"
