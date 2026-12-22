@@ -158,5 +158,85 @@ jobs:
           # Render stops the service at 512 MB; keep the peak (shared libraries included) clear of it.
           test "$peak" -lt 490
           test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
+      - name: A scanned upload is OCR'd within the limits
+        run: |
+          trap 'echo "::error title=Scanned upload check failed at line $LINENO::state=${state:-none} \
+            api $(docker inspect -f "running={{.State.Running}} oom={{.State.OOMKilled}}" api) \
+            peak=$(cat peak.txt 2>/dev/null) $(docker logs --tail 40 api 2>&1 \
+            | grep -iE "error|exception|traceback|failed|killed|ocr" | tail -8 | tr "\n" " " \
+            | cut -c1-1500)"' ERR
+          # Five CSF pages as pictures, as a scanner makes them: no text layer, so every page needs OCR.
+          docker run --rm docsense-render python -c "import sys, pymupdf; \
+            src = pymupdf.open('data/samples/nist_csf_2_0.pdf'); scan = pymupdf.open(); \
+            [scan.new_page(width=p.rect.width, height=p.rect.height).insert_image(p.rect, \
+            pixmap=p.get_pixmap(dpi=200, colorspace=pymupdf.csGRAY)) for p in src.pages(4, 9)]; \
+            sys.stdout.buffer.write(scan.tobytes(deflate=True))" > scanned.pdf
+          # Tesseract runs as a child process, so the API's own high-water mark would miss it: sample
+          # the container's memory from the host (taking no CPU from the container) every 0.2 s.
+          cg=$(find /sys/fs/cgroup -maxdepth 3 -type d -name "*$(docker inspect -f '{{.Id}}' api)*" | head -1)
+          test -r "$cg/memory.stat"
+          sample() { awk '$1 == "anon" {a = $2} $1 == "file_mapped" {f = $2} \
+            END {print int(a / 1048576), int(f / 1048576)}' "$cg/memory.stat"; }
+          read -r anon_before mapped_before <<< "$(sample)"
+          echo "$anon_before $mapped_before" > peak.txt
+          (top=0; while :; do read -r a f <<< "$(sample)"; if [ $((a + f)) -gt "$top" ]; then
+            top=$((a + f)); echo "$a $f" > peak.txt; fi; sleep 0.2; done) &
+          sampler=$!
+          visitor='X-Visitor-Id: ci-scanner-0123456789'
+          start=$(date +%s)
+          curl -sf -H "$visitor" -F 'files=@scanned.pdf;type=application/pdf' localhost:8000/documents
+          for i in $(seq 1 90); do
+            state=$(curl -sf -H "$visitor" localhost:8000/documents | python3 -c "import json,sys; \
+              print(next(f\"{d['status']} {d['progress']} chunks={d['chunk_count']}\" \
+              for d in json.load(sys.stdin) if d['name'] == 'scanned.pdf'))")
+            echo "$(( $(date +%s) - start )) s: $state"
+            case "$state" in ready*|failed*) break;; esac
+            sleep 10
+          done
+          kill "$sampler"
+          case "$state" in ready*) ;; *) exit 1;; esac
+          took=$(( $(date +%s) - start ))
+          read -r anon mapped < peak.txt
+          echo "::notice title=Scanned upload at 0.1 CPU::5 OCR'd pages in $took s \
+            ($((took / 5)) s a page, so ~$((took * 30 / 5 / 60)) min for 30); container peak $anon MB \
+            anonymous (API and Tesseract) + $mapped MB mapped files, from $anon_before + \
+            $mapped_before MB before the upload"
+          test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
+          test $((anon + mapped)) -lt 490
+          # Read the OCR'd text back from the stopped API's storage and compare it with the originals.
+          docker stop api
+          docker commit api docsense-scanned
+          docker run --rm -i $LIMITS $DEMO_ENV docsense-scanned python - <<'PY'
+          import re
+
+          import pymupdf
+          from sqlmodel import Session, select
+
+          from app.db import get_engine
+          from app.models import Chunk, Document
+          from app.retrieval.pipeline import default_space, retrieve
+
+          FIRST = 4  # scanned.pdf holds CSF pages 5-9 (0-based 4-8) as pictures
+
+
+          def words(text: str) -> set[str]:
+              return set(re.findall(r"[a-z]{3,}", text.lower()))
+
+
+          with Session(get_engine()) as session:
+              doc = session.exec(select(Document).where(Document.name == "scanned.pdf")).one()
+              chunks = session.exec(select(Chunk).where(Chunk.document_id == doc.id)).all()
+          source = pymupdf.open("data/samples/nist_csf_2_0.pdf")
+          for page in range(1, doc.page_count + 1):
+              text = " ".join(c.text for c in chunks if c.page == page)
+              expected = words(source[FIRST + page - 1].get_text())
+              recall = len(expected & words(text)) / len(expected)
+              print(f"page {page}: {len(text)} chars OCR'd, {recall:.0%} of the original words")
+              assert recall >= 0.9, f"page {page}: OCR found {recall:.0%} of the words"
+          hits = retrieve(default_space(), "Which components does the CSF include?", "hybrid", 3, [doc.id])
+          for hit in hits:
+              print(f"{hit.score:.4f} {hit.document_name} p.{hit.page}")
+          assert hits and hits[0].page == 2, "the OCR'd overview page was not found"
+          PY
       - if: always()
         run: docker logs api || true
