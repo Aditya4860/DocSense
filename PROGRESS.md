@@ -209,5 +209,6 @@ Later-phase notes:
   them from a chunk's edges before picking the snippet. Same blocks as the page-level survey on
   all six samples; snippets containing a header, hybrid top 5 over 243 questions: 446 of 1215
   before, 0 after. Checked on a copy of an older database through the API (column added,
-  backfilled, snippets clean).
+  backfilled, snippets clean), and live on Render: "According to the NIST AI RMF, what makes an
+  AI system trustworthy?" gave 5 snippets, none with the header, and a cited answer in 1.6 s.
 - Phase 4: free-tier Gemini rate limits are only shown in the AI Studio dashboard; pace eval calls.
