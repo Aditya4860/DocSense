@@ -16,19 +16,22 @@ Progress and the resume point live in PROGRESS.md.
 
 ## Folder layout
 ```
-backend/app/        main.py config.py db.py models.py vector_store.py
+backend/app/        main.py config.py db.py models.py vector_store.py visitors.py rate_limit.py
+                    client_ip.py expiry.py observability.py
 backend/app/api/    documents.py chat.py eval.py health.py
-backend/app/ingest/ parser.py chunker.py headers.py embedder.py indexer.py
-backend/app/retrieval/ vector.py bm25.py hybrid.py reranker.py rewrite.py
+backend/app/ingest/ parser.py chunker.py headers.py embedder.py indexer.py startup.py load_samples.py
+backend/app/retrieval/ vector.py bm25.py hybrid.py pipeline.py reranker.py rewrite.py synonyms.py
 backend/app/llm/    base.py openai_compat.py anthropic.py prompts.py
 backend/app/answer/ generator.py citations.py guardrails.py
-backend/eval/       run.py metrics.py testset.py configs/*.yaml
-backend/data/       samples/ (preloaded PDFs) testset.jsonl
+backend/eval/       run.py metrics.py testset.py config.py index.py llm_calls.py restatements.py
+                    snapshot.py gate.py configs/*.yaml
+backend/data/       samples/ (preloaded PDFs) testset.jsonl synonyms.yaml restatements.jsonl
+                    eval_snapshot.json
 backend/tests/      pytest suite (LLM always mocked)
 backend/storage/    runtime data: SQLite, uploads, BM25 index, embedded Qdrant (git-ignored)
 frontend/src/app/   page.tsx (chat) documents/ eval/
 frontend/src/components/ chat/ documents/ sources/ eval/ ui/ (shadcn)
-frontend/src/lib/   api.ts types.ts sse.ts
+frontend/src/lib/   api.ts types.ts sse.ts queries.ts visitor.ts
 ```
 
 ## Commands
@@ -40,6 +43,9 @@ frontend/src/lib/   api.ts types.ts sse.ts
 - Everything: `docker compose up --build`
 - Load sample PDFs: `cd backend && uv run python -m app.ingest.load_samples`
 - Eval: `cd backend && uv run python -m eval.run --config configs/hybrid_rerank.yaml`
+- Restate test questions for the `_restate` configs (Groq refills one request every 14.4 min):
+  `cd backend && uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 1`
+- Refresh the demo's dashboard data: `cd backend && uv run python -m eval.snapshot export data/eval_snapshot.json`
 
 Local dev without Docker: leave `QDRANT_URL` empty and Qdrant runs embedded under `backend/storage/qdrant`
 (one process at a time can open it, so stop the API before running eval scripts in that mode).
