@@ -310,7 +310,9 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   title and date, and a page number. Dropping those blocks at parse time removed 1-4% of the
   text and cost hybrid search 8 of the 98 questions in the documents' wording (82 to 74) and
   vector search 3: questions say "According to NIST SP 800-63B, ...", and the header was the only
-  place a passage named its document. The headers stay.
+  place a passage named its document. The other way round, adding the header to every passage's
+  indexed text found 4 more of those 98 with hybrid search but 3 fewer of the 124 everyday
+  questions, so the passages stay as the pages have them.
 - **The refusal threshold only worked on the test set's wording.** Declining with no LLM call
   when the best reranker score was under 0.2 never declined an answerable test question: their
   best passages all scored 0.87 or more, because the questions reuse the documents' terms.

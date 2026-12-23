@@ -197,7 +197,10 @@ Later-phase notes:
   text: id + date, title, page number). Retrieval-only on 243 questions, documents' wording /
   everyday: hybrid 82 -> 74 / 93 -> 91, vector 64 -> 61 / 83 -> 80 (rerank not run). The lost
   questions name their document ("According to NIST SP 800-63B, ..."), and the header was each
-  passage's only mention of it. Possible instead: hide headers in snippets only, or add the
-  document's id and title to the indexed text of every chunk (a page's later chunks have none
-  today), measured the same way.
+  passage's only mention of it. Also tried, the other way round: the document's running header
+  (bare page numbers excluded) added to the indexed text of every chunk (scratch script, same
+  parsed pages, base index reproduced the eval exactly): vector 64 -> 71 / 83 -> 81, hybrid
+  82 -> 86 / 93 -> 90. The gains are questions that name their document (LLM-drafted, so the
+  set flatters this); the losses are everyday ones, and the GenAI profile has no header to add.
+  Not shipped. Left: hiding headers in snippets only (display, no retrieval change).
 - Phase 4: free-tier Gemini rate limits are only shown in the AI Studio dashboard; pace eval calls.
