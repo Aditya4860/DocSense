@@ -104,14 +104,20 @@ All phases pass. Optional follow-ups:
    The dashboard lists each `_restate` config right after its base and draws it in the base's
    colour with a 45° hatch (`restates` in `/eval/configs`; checked with stand-in runs in light
    and dark), so the chart keeps eight colours for ten configs.
-   Left: 148 questions have no restatement yet (98 in the documents' wording, 21 unanswerable,
-   29 held out), and gpt-oss-20b allows 100 requests a day (about 97 used on 2026-12-23).
-   Day 1: `uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 98`
-   (test set order, so the first 98 of the 119 q-questions). Day 2: the same without --limit
-   (50 left), then `python -m eval.run --config hybrid_restate --retrieval-only` and
-   `hybrid_rerank_restate` (no new requests), compared with the latest `hybrid` / `hybrid_rerank`
-   runs: (b) the documents' wording must lose nothing; (c) the held-out column (d001-d029) is
-   the honest everyday number. The variant is fixed, so seeing both at once tunes nothing.
+   Restating the test set (2026-12-23): Groq refills gpt-oss-20b's 100 requests a day one every
+   14.4 minutes (its 429 says "try again in 14m24s"), not at midnight, so the first fetch stored
+   44 before the limit: 139 of 243 now. `eval.restatements` now stops on a rejected request,
+   reporting what it stored (exit 1). The other 104 (54 in the documents' wording, 21
+   unanswerable, all 29 held out) come one at a time as the quota refills, about 25 hours: in
+   backend/, repeat `uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 1`
+   every 870 s until it reports 0 questions still missing (a background loop runs it).
+   Baselines rerun retrieval-only with today's code: `hybrid` matches the 2026-12-21 run on all
+   243 questions; `hybrid_rerank` was still running at commit time.
+   Then `python -m eval.run --config hybrid_restate --retrieval-only` and
+   `hybrid_rerank_restate` (no new requests), compared per question group (id prefix q, u, e, d)
+   with the latest `hybrid` / `hybrid_rerank` runs: (b) the documents' wording must lose nothing;
+   (c) the held-out column (d001-d029) is the honest everyday number (the synonym list went
+   20 -> 19 of 29 there). The variant is fixed, so seeing both at once tunes nothing.
    Turn it on in render.yaml (`RESTATE_MODEL=openai/gpt-oss-20b`) only if both hold, add the
    runs to the snapshot; the live demo then spends a restatement request per question from that
    model's quota.

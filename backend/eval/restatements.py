@@ -7,18 +7,21 @@ run: scoring some questions without their restatement would skew it.
 
     uv run python -m eval.restatements --model openai/gpt-oss-20b [--limit 98]
 
-stores the test set's missing restatements ahead of a run, at most `--limit` requests a day.
+stores the test set's missing restatements ahead of a run, at most `--limit` requests. Groq's
+free tier allows 100 requests a day per model and refills them one every 14.4 minutes; a
+rejected request stops the command, keeping what it stored.
 """
 
 import argparse
 import asyncio
 import hashlib
+import sys
 from collections.abc import Sequence
 
 from pydantic import BaseModel
 
 from app.config import BACKEND_DIR, get_settings
-from app.llm.base import Usage, get_llm
+from app.llm.base import LLMError, Usage, get_llm
 from app.llm.prompts import RESTATE_SYSTEM_PROMPT, restate_messages
 from app.retrieval.rewrite import clean_restatement
 from eval.llm_calls import PacedLLM, Pacer
@@ -73,12 +76,15 @@ def missing(model: str) -> list[str]:
     return [q for q in dict.fromkeys(q.question for q in load_testset()) if q not in found]
 
 
-async def fill(model: str, limit: int | None) -> int:
-    """Restate up to `limit` of the missing questions; returns how many are still missing."""
-    todo = missing(model)
+async def fill(model: str, limit: int | None) -> None:
+    """Restate up to `limit` of the missing test questions."""
     llm = PacedLLM(get_llm(model), Pacer(get_settings().eval_request_interval))
-    await restatements(llm, todo[:limit])
-    return len(todo[limit:]) if limit is not None else 0
+    await restatements(llm, missing(model)[:limit])
+
+
+def report(model: str) -> str:
+    stored, left = len(cached(model)), len(missing(model))
+    return f"{stored} restatements stored, {left} questions still missing"
 
 
 def main() -> None:
@@ -86,8 +92,11 @@ def main() -> None:
     parser.add_argument("--model", required=True, help="e.g. openai/gpt-oss-20b")
     parser.add_argument("--limit", type=int, help="at most this many LLM requests")
     args = parser.parse_args()
-    left = asyncio.run(fill(args.model, args.limit))
-    print(f"{len(cached(args.model))} restatements stored, {left} questions still missing")
+    try:
+        asyncio.run(fill(args.model, args.limit))
+    except LLMError as exc:
+        sys.exit(f"{report(args.model)}; stopped early: {exc}")
+    print(report(args.model))
 
 
 if __name__ == "__main__":

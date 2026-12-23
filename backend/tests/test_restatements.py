@@ -1,3 +1,4 @@
+import sys
 from collections.abc import AsyncIterator, Sequence
 
 import pytest
@@ -70,8 +71,25 @@ async def test_filling_restates_the_missing_test_questions_up_to_the_limit(
     stored("best pizza toppings in naples", "Already restated.")
 
     assert restatements.missing("fake-llm") == [EVAL_QUESTIONS[0].question]
-    assert await restatements.fill("fake-llm", 0) == 1
+    await restatements.fill("fake-llm", 0)
     assert llm.calls == []
-    assert await restatements.fill("fake-llm", None) == 0
+    await restatements.fill("fake-llm", None)
     assert len(llm.calls) == 1
     assert restatements.missing("fake-llm") == []
+
+
+def test_a_rejected_request_stops_the_command_with_what_is_stored(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(restatements, "load_testset", lambda: EVAL_QUESTIONS[:2])
+    monkeypatch.setattr(restatements, "get_llm", lambda model="": DownLLM())
+    monkeypatch.setattr(restatements, "PacedLLM", lambda client, pacer: paced(client))
+    monkeypatch.setattr(sys, "argv", ["restatements", "--model", "fake-llm"])
+    stored(EVAL_QUESTIONS[0].question, "Already restated.")
+
+    with pytest.raises(SystemExit) as stop:
+        restatements.main()
+
+    assert stop.value.code == (
+        "1 restatements stored, 1 questions still missing; stopped early: rate limited"
+    )
