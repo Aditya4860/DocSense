@@ -9,7 +9,7 @@ from app.answer import generator
 from app.config import get_settings
 from app.llm.prompts import NOT_COVERED
 from app.retrieval import pipeline
-from app.retrieval.synonyms import get_synonyms
+from app.retrieval.synonyms import Synonyms, get_synonyms
 from tests.helpers import FakeLLM, FakeReranker, parse_sse
 
 pytestmark = pytest.mark.usefixtures("fake_models")
@@ -88,6 +88,33 @@ def test_follow_up_is_rewritten_before_searching(ready_client: TestClient, llm: 
     assert events[1][1]["query"] == "What is the maximum password length?"
     assert len(llm.calls) == 3  # first answer, rewrite, second answer
     assert "Latest question: And the maximum?" in llm.calls[1][1].content
+
+
+def test_with_a_restate_model_search_also_gets_the_question_in_the_documents_terms(
+    ready_client: TestClient, llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RESTATE_MODEL", "small-model")
+    get_settings.cache_clear()
+    restated = "What is the minimum length of a memorized secret?"
+    models = {"": llm, "small-model": FakeLLM(restated)}
+    monkeypatch.setattr(generator, "get_llm", lambda model="": models[model])
+    keyword_inputs: list[str] = []
+    original = pipeline.keyword_query
+
+    def spy(query: str, synonyms: Synonyms | None) -> str:
+        keyword_inputs.append(query)
+        return original(query, synonyms)
+
+    monkeypatch.setattr(pipeline, "keyword_query", spy)
+
+    events = ask(ready_client, QUESTION)
+
+    assert steps(events)[:2] == ["rewriting", "searching"]
+    assert events[1][1]["query"] == QUESTION
+    assert models["small-model"].calls[0][1].content == QUESTION
+    assert keyword_inputs == [f"{QUESTION} {restated}"] * 2  # keyword search, then the reranker
+    assert len(llm.calls) == 1
+    assert events[-1][1]["input_tokens"] == 120  # the answer's tokens only
 
 
 def test_with_a_threshold_weak_retrieval_is_declined_without_calling_the_llm(

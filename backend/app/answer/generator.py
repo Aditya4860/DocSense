@@ -18,7 +18,7 @@ from app.llm.base import ChatMessage, Usage, cost, get_llm
 from app.llm.prompts import NOT_COVERED, PromptSource, answer_messages
 from app.retrieval.bm25 import tokenize
 from app.retrieval.pipeline import default_space, finalise, search
-from app.retrieval.rewrite import standalone_question
+from app.retrieval.rewrite import restated_question, standalone_question
 from app.retrieval.synonyms import get_synonyms
 from app.retrieval.vector import Candidate
 
@@ -78,6 +78,12 @@ def is_not_covered(answer: str) -> bool:
     return answer.strip().rstrip(".").lower() == NOT_COVERED.rstrip(".").lower()
 
 
+async def restatement(query: str, model: str) -> str | None:
+    """The question in the documents' terms for search, or None when RESTATE_MODEL is empty.
+    Its tokens stay out of the reply's usage and cost, which are priced for LLM_MODEL."""
+    return await restated_question(query, get_llm(model), Usage()) if model else None
+
+
 async def answer_events(
     question: str, history: Sequence[ChatMessage], document_ids: Sequence[str] | None
 ) -> AsyncIterator[Event]:
@@ -85,17 +91,27 @@ async def answer_events(
     started, usage, llm = time.perf_counter(), Usage(), get_llm()
     mode, top_k, synonyms = settings.retrieval_mode, settings.top_k, get_synonyms()
 
-    query = question
-    if history:
+    if history or settings.restate_model:
         yield "status", {"step": "rewriting"}
-        query = await standalone_question(question, history, llm, usage)
+    query = await standalone_question(question, history, llm, usage)
+    restated = await restatement(query, settings.restate_model)
     yield "status", {"step": "searching", "query": query}
     shortlist = await asyncio.to_thread(
-        search, default_space(), query, mode, top_k, document_ids, settings.rerank_pool, synonyms
+        search,
+        default_space(),
+        query,
+        mode,
+        top_k,
+        document_ids,
+        settings.rerank_pool,
+        synonyms,
+        restated,
     )
     if mode == "hybrid_rerank":
         yield "status", {"step": "reranking"}
-    candidates = await asyncio.to_thread(finalise, query, mode, shortlist, top_k, synonyms)
+    candidates = await asyncio.to_thread(
+        finalise, query, mode, shortlist, top_k, synonyms, restated
+    )
 
     refused = should_refuse(mode, [c.score for c in candidates], settings.rerank_min_score)
     sources = [] if refused else to_sources(candidates, query)

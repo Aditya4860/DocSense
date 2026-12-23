@@ -23,6 +23,11 @@ REWRITE_SYSTEM_PROMPT = """Rewrite the user's latest question as one standalone 
 can be understood without the conversation. Keep names, numbers and document titles. If the \
 question is already standalone, return it unchanged. Reply with the question only."""
 
+RESTATE_SYSTEM_PROMPT = """You help a search engine find the passage that answers a question in \
+formal documents such as standards, policies, manuals and reports. Rewrite the user's question \
+in the precise, technical terms such documents would use. Keep its meaning and scope: do not \
+answer it, add facts, or ask anything new. Reply with the rewritten question only, on one line."""
+
 
 @dataclass(frozen=True)
 class PromptSource:
@@ -48,3 +53,7 @@ def rewrite_messages(history: Sequence[ChatMessage], question: str) -> list[Chat
     transcript = "\n".join(f"{turn.role.title()}: {turn.content}" for turn in history)
     user = f"Conversation:\n{transcript}\n\nLatest question: {question}"
     return [ChatMessage("system", REWRITE_SYSTEM_PROMPT), ChatMessage("user", user)]
+
+
+def restate_messages(question: str) -> list[ChatMessage]:
+    return [ChatMessage("system", RESTATE_SYSTEM_PROMPT), ChatMessage("user", question)]

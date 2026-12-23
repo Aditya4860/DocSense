@@ -11,7 +11,14 @@ from app.ingest.indexer import ingest_document
 from app.models import Document
 from app.retrieval import pipeline
 from app.retrieval.bm25 import BM25Index
-from app.retrieval.pipeline import default_space, query_vector, retrieve, search, warm_up
+from app.retrieval.pipeline import (
+    default_space,
+    finalise,
+    query_vector,
+    retrieve,
+    search,
+    warm_up,
+)
 from app.retrieval.synonyms import Synonyms
 from tests.helpers import FakeReranker, HashEmbedder, build_fixture_pdf
 
@@ -127,20 +134,26 @@ def test_warm_up_loads_the_models_the_mode_needs(
     assert len(counting[1].queries) == reranks
 
 
-@pytest.mark.usefixtures("indexed")
-def test_synonyms_reach_keyword_search_and_the_reranker_but_not_the_embedding(
-    counting: tuple[CountingEmbedder, FakeReranker], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    keyword_queries: list[str] = []
+@pytest.fixture
+def keyword_queries(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The queries BM25 is searched with, in order."""
+    queries: list[str] = []
     original = BM25Index.search
 
     def spy(
         self: BM25Index, query: str, limit: int, document_ids: Collection[str] | None = None
     ) -> list[tuple[str, float]]:
-        keyword_queries.append(query)
+        queries.append(query)
         return original(self, query, limit, document_ids)
 
     monkeypatch.setattr(BM25Index, "search", spy)
+    return queries
+
+
+@pytest.mark.usefixtures("indexed")
+def test_synonyms_reach_keyword_search_and_the_reranker_but_not_the_embedding(
+    counting: tuple[CountingEmbedder, FakeReranker], keyword_queries: list[str]
+) -> None:
     synonyms = Synonyms({"minimum length": ["how short"], "password": ["passphrase"]})
     question = "How short can a passphrase be?"
     expanded = f"{question} minimum length password"
@@ -151,6 +164,23 @@ def test_synonyms_reach_keyword_search_and_the_reranker_but_not_the_embedding(
     assert counting[0].queries == [question]
     assert keyword_queries == [expanded]
     assert counting[1].queries == [expanded]
+
+
+@pytest.mark.usefixtures("indexed")
+def test_a_restatement_joins_the_question_at_every_stage(
+    counting: tuple[CountingEmbedder, FakeReranker], keyword_queries: list[str]
+) -> None:
+    question = "How short can a secret be?"
+    restated = "What is the minimum password length requirement?"
+    both = f"{question} {restated}"
+
+    shortlist = search(default_space(), question, "hybrid_rerank", 3, restated=restated)
+    results = finalise(question, "hybrid_rerank", shortlist, 3, restated=restated)
+
+    assert results[0].page == 2  # the length table
+    assert counting[0].queries == [both]
+    assert keyword_queries == [both]
+    assert counting[1].queries == [both]
 
 
 def test_the_default_embedder_and_its_name_share_one_model(

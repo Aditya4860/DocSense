@@ -3,7 +3,9 @@
 `search` returns the shortlist for a mode (vector, or RRF-fused vector + BM25) and
 `finalise` cuts it to top_k, reranking first in `hybrid_rerank` mode. With a synonym list,
 keyword search and the reranker get the query plus the documents' terms for its everyday
-phrases; the embedding gets the question as asked, which measured better (README).
+phrases; the embedding gets the question as asked, which measured better (README). A
+restatement of the question in the documents' terms (`restated_question`), when there is one,
+is added to the query of every stage.
 """
 
 from collections.abc import Sequence
@@ -51,6 +53,10 @@ def warm_up() -> None:
         get_reranker().score("warm up", ["warm up"])
 
 
+def with_restatement(query: str, restated: str | None) -> str:
+    return query if restated is None else f"{query} {restated}"
+
+
 def keyword_query(query: str, synonyms: Synonyms | None) -> str:
     return synonyms.expand(query) if synonyms else query
 
@@ -72,13 +78,15 @@ def search(
     document_ids: Sequence[str] | None = None,
     rerank_pool: int = RERANK_POOL,
     synonyms: Synonyms | None = None,
+    restated: str | None = None,
 ) -> list[Candidate]:
-    vector = list(query_vector(space.embedding_model, query))
+    text = with_restatement(query, restated)
+    vector = list(query_vector(space.embedding_model, text))
     if mode == "vector":
         return vector_search(space.collection, vector, top_k, document_ids)
     dense = vector_search(space.collection, vector, CANDIDATES, document_ids)
     allowed = None if document_ids is None else set(document_ids)
-    keywords = keyword_query(query, synonyms)
+    keywords = keyword_query(text, synonyms)
     sparse = load_cached(space.bm25_path).search(keywords, CANDIDATES, allowed)
     limit = rerank_pool if mode == "hybrid_rerank" else top_k
     return fuse(space, dense, [chunk_id for chunk_id, _ in sparse], limit)
@@ -90,10 +98,12 @@ def finalise(
     shortlist: list[Candidate],
     top_k: int,
     synonyms: Synonyms | None = None,
+    restated: str | None = None,
 ) -> list[Candidate]:
     if mode != "hybrid_rerank" or not shortlist:
         return shortlist[:top_k]
-    return rerank(get_reranker(), keyword_query(query, synonyms), shortlist, top_k)
+    text = keyword_query(with_restatement(query, restated), synonyms)
+    return rerank(get_reranker(), text, shortlist, top_k)
 
 
 def retrieve(

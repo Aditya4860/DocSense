@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
     judge_model: str = ""
+    # Model that restates each question in the documents' technical terms before search, so
+    # everyday wording finds the right passage (README, "Design decisions"). Empty: off.
+    restate_model: str = ""
     llm_effort: Literal["", "low", "medium", "high", "xhigh", "max"] = ""
     llm_timeout: float = Field(default=30.0, gt=0)
     llm_max_retries: int = Field(default=1, ge=0)

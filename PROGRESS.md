@@ -85,9 +85,23 @@ All phases pass. Optional follow-ups:
    hybrid_rerank_no_synonyms); everyday hit rate hybrid_rerank 79.0% -> 84.7%, document wording
    unchanged everywhere (pool10 +1). Gate baseline re-recorded (92.3% / 100% on 30 questions).
    Snapshot: 3 judged runs + the 8 new runs.
-6. Possible: ask the LLM to restate the question in the documents' terms before searching (one
-   extra call per question; the live demo shares a 100-request daily quota), measured on the
-   held-out everyday questions, which can only show large effects at 29 questions.
+6. In progress 2026-12-23: restate the question in the documents' terms before searching.
+   Built, off by default: `RESTATE_MODEL` (empty = off; not set on Render) has a small LLM
+   rewrite the question with `RESTATE_SYSTEM_PROMPT` (`app/retrieval/rewrite.py`,
+   `restated_question`); the embedding, BM25 and the reranker get question + restatement, the
+   answer the question alone; Unicode hyphens become ASCII; given up after 5 s or on an LLM
+   error. The eval runner does not restate (a full run would exceed a day's quota).
+   Measured with a scratchpad script (`restate_experiment.py`, gpt-oss-20b, LLM_EFFORT=low,
+   restatements cached) on the 95 dev rewordings, hit@5 / MRR: hybrid base 74 / 0.554,
+   BM25 + restatement 76, embedding the restatement instead 74, both replaced 76, question +
+   restatement for both (shipped) 80 / 0.609; hybrid_rerank base 80 / 0.648, reranker on the
+   question alone 79 / 0.672, reranker on question + restatement too (shipped) 82 / 0.704
+   (fixed e001 e063 e066 e078 e084 e096, lost e036 e045 e080 e085).
+   Left, each needing gpt-oss-20b's daily 100 requests (about 97 used on 2026-12-23):
+   (b) restate the 98 dev questions in the documents' wording and check it costs none of them;
+   (c) then score the 29 held-out everyday questions (group "drafted") once, with the shipped
+   variant. Turn it on in render.yaml (`RESTATE_MODEL=openai/gpt-oss-20b`) only if both hold;
+   note the live demo then spends a restatement request per question from that model's quota.
 7. Done 2026-12-22: private, temporary uploads on the public demo (the user's choice over
    owner-only uploads or none). The browser keeps a random id and sends it as X-Visitor-Id; in
    demo mode documents and conversations store its sha256 (app/visitors.py), a visitor lists and
@@ -129,7 +143,8 @@ All phases pass. Optional follow-ups:
    5 pages in 113-142 s (22-28 s a page, so 10-15 min for 30), container peak 478 MB of
    anonymous memory (API and Tesseract, sampled from the host's cgroup) against 386 MB before,
    OCR'd text holds at least 90% of each original page's words (100% locally), and a search
-   restricted to the scan finds the right page.
+   restricted to the scan finds the right page. Live on Render the same 5-page scan was ready in
+   101 s (8 passages), the progress going 0, 18, 36, 53, 71, 94%.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel

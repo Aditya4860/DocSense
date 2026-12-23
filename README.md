@@ -254,6 +254,18 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   everyday ones with it (measured on the rewordings, before the held-out questions). The list
   belongs to the sample documents: point `SYNONYMS_FILE` at your own, or leave it empty to turn
   expansion off.
+- **Restating the question, off until it is measured.** A synonym list only knows the phrases
+  its author thought of. With `RESTATE_MODEL` set, a small LLM first rewrites each question in the
+  documents' technical terms (one fixed prompt, Unicode hyphens made ASCII so IDs like
+  MG-2.4-002 match). The embedding, BM25 and the reranker get the question plus that
+  restatement; the answer gets the question as asked. On the 95 everyday rewordings, with
+  `openai/gpt-oss-20b`, hybrid search found the page for 80 instead of 74 (MRR 0.55 to 0.61),
+  and hybrid + rerank for 82 instead of 80 (MRR 0.65 to 0.70). Weaker variants: adding it to
+  BM25 alone found 76; embedding the restatement instead of the question 74, or 76 with BM25
+  getting both; leaving the reranker on the question alone 79. It costs one short LLM call (3 s
+  in a test from a laptop, connection included; given up after 5 s, and an error only means
+  searching without it), and it stays off on the live demo until it is checked on the
+  documents' own wording and on the 29 held-out questions.
 - **Decline when the sources don't answer.** The prompt allows an answer only from the numbered
   sources, and otherwise a fixed "not covered" reply that the chat marks as a decline. Skipping
   the LLM when the best reranker score is low is still a setting (`RERANK_MIN_SCORE`), off by
@@ -434,3 +446,6 @@ be traced from the browser's network panel to the server log.
   design decisions, what failed and what changed, limitations, run-locally and deploy steps. CI
   runs the quick start on a clean machine (`docker compose up --build` with an LLM in `.env`)
   and requires a cited answer within 10 minutes: it takes about 3.
+- In progress: restating each question in the documents' terms before search
+  (`RESTATE_MODEL`, built and tested, off by default and on the demo) until it is measured on
+  the documents' own wording and the 29 held-out questions (see "Design decisions").
