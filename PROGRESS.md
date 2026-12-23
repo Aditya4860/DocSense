@@ -192,6 +192,12 @@ Later-phase notes:
   quantization of the cross-encoder and keep it only if the eval's hit rate/MRR hold.
 - Phase 5 (done): a stalled provider used to hold the SSE stream for ~3 min; now LLM_TIMEOUT=30
   and LLM_MAX_RETRIES=1.
-- Phase 5 or after eval: running page headers (e.g. "Digital Identity Guidelines ...") sit at the
-  start of chunks and snippets; consider stripping lines repeated across most pages at parse time.
+- Tried 2026-12-23 and dropped: stripping running headers and footers at parse time (blocks among
+  a page's first or last 3 that recur, digits aside, on half its pages; 1-4% of each sample's
+  text: id + date, title, page number). Retrieval-only on 243 questions, documents' wording /
+  everyday: hybrid 82 -> 74 / 93 -> 91, vector 64 -> 61 / 83 -> 80 (rerank not run). The lost
+  questions name their document ("According to NIST SP 800-63B, ..."), and the header was each
+  passage's only mention of it. Possible instead: hide headers in snippets only, or add the
+  document's id and title to the indexed text of every chunk (a page's later chunks have none
+  today), measured the same way.
 - Phase 4: free-tier Gemini rate limits are only shown in the AI Studio dashboard; pace eval calls.

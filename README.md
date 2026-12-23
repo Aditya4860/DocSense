@@ -306,6 +306,11 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   idea in other words ("confidently give wrong answers" for confabulation), and a list shared by
   six documents can add the wrong sense ("recovery code" pulled in the CSF's Recover function).
   It stays on because it never cost a question, but it is not the fix for the vocabulary gap.
+- **Stripping running headers cost retrieval.** Every sample page repeats the document's id,
+  title and date, and a page number. Dropping those blocks at parse time removed 1-4% of the
+  text and cost hybrid search 8 of the 98 questions in the documents' wording (82 to 74) and
+  vector search 3: questions say "According to NIST SP 800-63B, ...", and the header was the only
+  place a passage named its document. The headers stay.
 - **The refusal threshold only worked on the test set's wording.** Declining with no LLM call
   when the best reranker score was under 0.2 never declined an answerable test question: their
   best passages all scored 0.87 or more, because the questions reuse the documents' terms.
