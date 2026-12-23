@@ -21,7 +21,7 @@ from app.ingest.parser import PageDone, ParsedPage, parse_pdf
 from app.models import Chunk, Document, DocumentStatus
 from app.retrieval.bm25 import BM25Index
 from app.vector_store import get_qdrant
-from tests.helpers import HashEmbedder
+from tests.helpers import HashEmbedder, build_running_header_pdf
 
 pytestmark = pytest.mark.usefixtures("fake_models")
 
@@ -225,3 +225,14 @@ def test_a_slow_embedding_queues_other_uploads_but_never_delays_a_deletion(
     for worker in workers:
         worker.join(10)
     assert [status_of(i)[0] for i in (slow_id, next_id)] == [DocumentStatus.READY] * 2
+
+
+def test_ingest_records_the_running_headers(tmp_path: Path) -> None:
+    document_id = add_document(build_running_header_pdf(tmp_path / "guide.pdf"), "guide.pdf")
+
+    ingest_document(document_id)
+
+    with Session(get_engine()) as session:
+        document = session.get(Document, document_id)
+    assert document is not None
+    assert document.running_blocks == ["#", "nist sp #-#b-# july #"]

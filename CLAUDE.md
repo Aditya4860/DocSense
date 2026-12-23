@@ -18,7 +18,7 @@ Progress and the resume point live in PROGRESS.md.
 ```
 backend/app/        main.py config.py db.py models.py vector_store.py
 backend/app/api/    documents.py chat.py eval.py health.py
-backend/app/ingest/ parser.py chunker.py embedder.py indexer.py
+backend/app/ingest/ parser.py chunker.py headers.py embedder.py indexer.py
 backend/app/retrieval/ vector.py bm25.py hybrid.py reranker.py rewrite.py
 backend/app/llm/    base.py openai_compat.py anthropic.py prompts.py
 backend/app/answer/ generator.py citations.py guardrails.py

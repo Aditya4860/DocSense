@@ -130,6 +130,22 @@ def build_fixture_pdf(path: Path) -> Path:
     return path
 
 
+RUNNING_HEADER = "NIST SP 800-63B-4 July 2025"
+HEADER_TOPICS = ["passwords", "passkeys", "recovery codes", "session timeouts"]
+
+
+def build_running_header_pdf(path: Path, pages: int = 4) -> Path:
+    """Pages with a running header (id and date), a sentence of their own and a page number."""
+    pdf = pymupdf.open()
+    for n, topic in enumerate(HEADER_TOPICS[:pages], start=1):
+        page = pdf.new_page()
+        page.insert_text((72, 40), RUNNING_HEADER, fontsize=9)
+        page.insert_text((72, 300), f"This page sets out the rules for {topic}.", fontsize=11)
+        page.insert_text((300, 800), str(n), fontsize=9)
+    pdf.save(path)
+    return path
+
+
 class FakeLLM:
     """Streams a canned answer word by word and records every prompt it receives."""
 

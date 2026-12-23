@@ -7,15 +7,20 @@
 import asyncio
 import re
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
+
+from sqlmodel import Session, col, select
 
 from app.answer.citations import cited_numbers, normalize_citations, strip_invalid_citations
 from app.answer.guardrails import sanitize_source_text, should_refuse
 from app.config import get_settings
+from app.db import get_engine
+from app.ingest.headers import without_running_blocks
 from app.llm.base import ChatMessage, Usage, cost, get_llm
 from app.llm.prompts import NOT_COVERED, PromptSource, answer_messages
+from app.models import Document
 from app.retrieval.bm25 import tokenize
 from app.retrieval.pipeline import default_space, finalise, search
 from app.retrieval.rewrite import restated_question, standalone_question
@@ -54,9 +59,25 @@ def best_snippet(text: str, query: str, limit: int = SNIPPET_CHARS) -> str:
     return best[:limit].rstrip() + ("…" if len(best) > limit else "")
 
 
-def to_sources(candidates: Sequence[Candidate], query: str) -> list[Source]:
+def running_blocks_of(candidates: Sequence[Candidate]) -> dict[str, set[str]]:
+    """Each candidate document's running headers and footers, to keep out of its snippets."""
+    ids = {c.document_id for c in candidates}
+    with Session(get_engine()) as session:
+        rows = session.exec(
+            select(Document.id, Document.running_blocks).where(col(Document.id).in_(ids))
+        ).all()
+    return {document_id: set(blocks or []) for document_id, blocks in rows}
+
+
+def to_sources(
+    candidates: Sequence[Candidate], query: str, running: Mapping[str, set[str]]
+) -> list[Source]:
+    def snippet(c: Candidate) -> str:
+        text = without_running_blocks(c.text, running.get(c.document_id, set()))
+        return best_snippet(text, query)
+
     return [
-        Source(n, c.document_id, c.document_name, c.page, best_snippet(c.text, query), c.score)
+        Source(n, c.document_id, c.document_name, c.page, snippet(c), c.score)
         for n, c in enumerate(candidates, start=1)
     ]
 
@@ -114,7 +135,8 @@ async def answer_events(
     )
 
     refused = should_refuse(mode, [c.score for c in candidates], settings.rerank_min_score)
-    sources = [] if refused else to_sources(candidates, query)
+    running = {} if refused else await asyncio.to_thread(running_blocks_of, candidates)
+    sources = [] if refused else to_sources(candidates, query, running)
     yield "sources", {"sources": [asdict(source) for source in sources]}
 
     if refused:

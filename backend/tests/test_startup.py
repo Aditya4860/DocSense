@@ -9,7 +9,8 @@ from app.config import get_settings
 from app.db import get_engine, init_db
 from app.ingest.load_samples import sample_document_id
 from app.ingest.startup import resume_ingestion
-from app.models import Document, DocumentStatus
+from app.models import Chunk, Document, DocumentStatus
+from tests.helpers import HEADER_TOPICS, RUNNING_HEADER
 
 pytestmark = pytest.mark.usefixtures("fake_models")
 
@@ -93,3 +94,25 @@ def test_startup_warms_the_models_when_asked(monkeypatch: pytest.MonkeyPatch) ->
 
     with TestClient(main.create_app()):
         assert calls == ["warm"]
+
+
+def test_documents_indexed_before_running_headers_were_recorded_get_them(
+    fixture_pdf: Path,
+) -> None:
+    document_id = add_document(fixture_pdf, DocumentStatus.READY)
+    with Session(get_engine()) as session:
+        session.add_all(
+            Chunk(
+                id=f"chunk-{n}",
+                document_id=document_id,
+                page=n,
+                chunk_index=n - 1,
+                text=f"{RUNNING_HEADER}\n\nThe rules for {topic}.\n\n{n}",
+                token_count=12,
+            )
+            for n, topic in enumerate(HEADER_TOPICS, start=1)
+        )
+        session.commit()
+
+    assert resume_ingestion(include_samples=False) is None
+    assert stored(document_id).running_blocks == ["#", "nist sp #-#b-# july #"]

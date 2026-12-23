@@ -202,5 +202,12 @@ Later-phase notes:
   parsed pages, base index reproduced the eval exactly): vector 64 -> 71 / 83 -> 81, hybrid
   82 -> 86 / 93 -> 90. The gains are questions that name their document (LLM-drafted, so the
   set flatters this); the losses are everyday ones, and the GenAI profile has no header to add.
-  Not shipped. Left: hiding headers in snippets only (display, no retrieval change).
+  Not shipped. Done instead (display only, retrieval unchanged): snippets leave running blocks
+  out. `app/ingest/headers.py` finds them from a document's chunks at ingestion (a page's first
+  chunk starts at its top, its last ends at its foot) into `Document.running_blocks` (JSON, NULL
+  = not worked out; ready documents get it from their chunks at startup); `to_sources` drops
+  them from a chunk's edges before picking the snippet. Same blocks as the page-level survey on
+  all six samples; snippets containing a header, hybrid top 5 over 243 questions: 446 of 1215
+  before, 0 after. Checked on a copy of an older database through the API (column added,
+  backfilled, snippets clean).
 - Phase 4: free-tier Gemini rate limits are only shown in the AI Studio dashboard; pace eval calls.

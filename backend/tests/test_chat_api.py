@@ -10,7 +10,13 @@ from app.config import get_settings
 from app.llm.prompts import NOT_COVERED
 from app.retrieval import pipeline
 from app.retrieval.synonyms import Synonyms, get_synonyms
-from tests.helpers import FakeLLM, FakeReranker, parse_sse
+from tests.helpers import (
+    RUNNING_HEADER,
+    FakeLLM,
+    FakeReranker,
+    build_running_header_pdf,
+    parse_sse,
+)
 
 pytestmark = pytest.mark.usefixtures("fake_models")
 
@@ -230,3 +236,17 @@ def test_an_unreadable_rate_limit_is_rejected_at_startup(monkeypatch: pytest.Mon
 
     with pytest.raises(ValidationError, match="rate_limit"):
         get_settings()
+
+
+def test_snippets_leave_out_running_headers_and_page_numbers(
+    client: TestClient, llm: FakeLLM, tmp_path: Path
+) -> None:
+    pdf = build_running_header_pdf(tmp_path / "guide.pdf").read_bytes()
+    assert client.post("/documents", files=[("files", ("guide.pdf", pdf, "application/pdf"))])
+
+    events = ask(client, "What are the rules for passkeys?")
+
+    sources = next(data["sources"] for name, data in events if name == "sources")
+    assert sources
+    assert all(s["snippet"].startswith("This page sets out the rules for") for s in sources)
+    assert not any(RUNNING_HEADER in s["snippet"] for s in sources)

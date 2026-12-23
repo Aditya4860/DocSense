@@ -45,6 +45,11 @@ class Document(SQLModel, table=True):
     # Share of the ingestion done, 0 to 1, while processing.
     progress: float = Field(default=0.0, sa_column_kwargs={"server_default": "0"})
     is_sample: bool = False
+    # Keys of its running headers and footers, left out of snippets (app/ingest/headers.py);
+    # None until worked out (documents indexed before they were recorded).
+    running_blocks: list[str] | None = Field(
+        default=None, sa_column=Column(JSON(none_as_null=True))
+    )
     # Demo mode: the hashed id of the browser that uploaded it (app/visitors.py); None is shared.
     visitor: str | None = None
     created_at: datetime = Field(default_factory=utcnow)

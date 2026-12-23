@@ -22,6 +22,7 @@ from app.config import get_settings
 from app.db import get_engine
 from app.ingest.chunker import TextChunk, chunk_pages, get_tokenizer
 from app.ingest.embedder import get_embedder
+from app.ingest.headers import running_blocks
 from app.ingest.parser import PdfError, parse_pdf, scanned_pages
 from app.models import Chunk, Document, DocumentStatus
 from app.retrieval.bm25 import BM25Index
@@ -167,6 +168,7 @@ def _process(session: Session, document: Document) -> None:
     with INDEX_LOCK:
         write_index(session, document, chunks, vectors)
         document.page_count, document.chunk_count = len(pages), len(chunks)
+        document.running_blocks = running_blocks((c.page, c.text) for c in chunks)
         document.status, document.error = DocumentStatus.READY, None
         session.commit()
 

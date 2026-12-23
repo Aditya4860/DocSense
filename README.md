@@ -312,7 +312,8 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   vector search 3: questions say "According to NIST SP 800-63B, ...", and the header was the only
   place a passage named its document. The other way round, adding the header to every passage's
   indexed text found 4 more of those 98 with hybrid search but 3 fewer of the 124 everyday
-  questions, so the passages stay as the pages have them.
+  questions, so the passages stay as the pages have them. Only the snippets shown with an answer
+  leave them out: 37% of them used to start with a header or page number.
 - **The refusal threshold only worked on the test set's wording.** Declining with no LLM call
   when the best reranker score was under 0.2 never declined an answerable test question: their
   best passages all scored 0.87 or more, because the questions reuse the documents' terms.
