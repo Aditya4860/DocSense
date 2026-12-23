@@ -4,6 +4,7 @@ import logging
 import threading
 import uuid
 from collections.abc import Callable, Sequence
+from itertools import accumulate
 from pathlib import Path
 
 from qdrant_client import QdrantClient
@@ -21,7 +22,7 @@ from app.config import get_settings
 from app.db import get_engine
 from app.ingest.chunker import TextChunk, chunk_pages, get_tokenizer
 from app.ingest.embedder import get_embedder
-from app.ingest.parser import PdfError, parse_pdf
+from app.ingest.parser import PdfError, parse_pdf, scanned_pages
 from app.models import Chunk, Document, DocumentStatus
 from app.retrieval.bm25 import BM25Index
 from app.vector_store import get_qdrant
@@ -29,8 +30,11 @@ from app.vector_store import get_qdrant
 logger = logging.getLogger(__name__)
 
 UPSERT_BATCH = 128
-# The share of an ingestion that parsing takes (embedding is most of the rest), for progress.
-PARSED_SHARE = 0.1
+# What parsing a page costs, as a multiple of embedding a page's passages, to weight the progress
+# shown. At Render's 0.1 CPU (the CI render-image job) a 20-page text PDF indexes in 51-101 s,
+# nearly all of it embedding, while OCR takes about 22 s a page.
+TEXT_PAGE_COST = 0.1
+OCR_PAGE_COST = 8.0
 POINT_NAMESPACE = uuid.UUID("5f0d6c2e-6a43-4d0b-9a64-2f3b1e7c9d10")
 
 # One document parsed and embedded at a time, for CPU and memory; others wait, still queued.
@@ -95,14 +99,24 @@ def rebuild_bm25(session: Session) -> None:
     BM25Index.build(triples).save(get_settings().bm25_path)
 
 
-def embed_chunks(chunks: list[TextChunk], report: Progress) -> list[list[float]]:
-    """Embed in batches, reporting the share of the whole ingestion done after each one."""
+def parse_milestones(scanned: list[bool]) -> list[float]:
+    """The share of the ingestion done once each page is parsed; embedding takes the rest."""
+    costs = [OCR_PAGE_COST if needs_ocr else TEXT_PAGE_COST for needs_ocr in scanned]
+    total = sum(costs) + len(costs)
+    return [done / total for done in accumulate(costs)]
+
+
+def embed_chunks(chunks: list[TextChunk], report: Progress, parsed: float) -> list[list[float]]:
+    """Embed in batches, reporting the share of the whole ingestion done after each one.
+
+    `parsed` is the share already done when embedding starts.
+    """
     embedder, size = get_embedder(), get_settings().embed_batch_size
     vectors: list[list[float]] = []
     for start in range(0, len(chunks), size):
         batch = chunks[start : start + size]
         vectors.extend(embedder.embed_documents([chunk.text for chunk in batch]))
-        report(PARSED_SHARE + (1 - PARSED_SHARE) * len(vectors) / len(chunks))
+        report(parsed + (1 - parsed) * len(vectors) / len(chunks))
     return vectors
 
 
@@ -141,14 +155,15 @@ def _process(session: Session, document: Document) -> None:
         document.progress = round(fraction, 3)
         session.commit()
 
-    pages = parse_pdf(Path(document.file_path))
+    path = Path(document.file_path)
+    milestones = parse_milestones(scanned_pages(path))
+    pages = parse_pdf(path, on_page=lambda page: report(milestones[page.number - 1]))
     chunks = chunk_pages(
         document.id, pages, get_tokenizer(), settings.chunk_size, settings.chunk_overlap
     )
     if not chunks:
         raise PdfError("No text could be extracted from this PDF.")
-    report(PARSED_SHARE)
-    vectors = embed_chunks(chunks, report)
+    vectors = embed_chunks(chunks, report, milestones[-1])
     with INDEX_LOCK:
         write_index(session, document, chunks, vectors)
         document.page_count, document.chunk_count = len(pages), len(chunks)

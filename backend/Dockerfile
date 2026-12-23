@@ -18,7 +18,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=builder --chown=app:app /app /app
 # OMP_THREAD_LIMIT: Tesseract (built with OpenMP) otherwise starts a thread per CPU the machine has,
-# and under a CPU quota such as Render's 0.1 those threads spin and starve each other.
+# and under a CPU quota such as Render's 0.1 those threads spin and starve each other: one page took
+# 226 s instead of 19 s at 0.1 CPU on a 4-CPU CI runner.
 ENV PATH="/app/.venv/bin:$PATH" \
     OMP_THREAD_LIMIT=1 \
     PYTHONUNBUFFERED=1 \

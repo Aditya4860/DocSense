@@ -3,6 +3,7 @@
 import logging
 import re
 import shutil
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,7 +12,6 @@ import pdfplumber
 import pymupdf
 import pytesseract
 from pdfplumber.page import Page as PlumberPage
-from PIL import Image
 
 from app.config import get_settings
 
@@ -35,6 +35,9 @@ class ParsedPage:
     number: int
     text: str
     ocr: bool = False
+
+
+PageDone = Callable[[ParsedPage], None]
 
 
 @dataclass(frozen=True)
@@ -123,9 +126,11 @@ def ocr_page(page: pymupdf.Page) -> str:
     if not tesseract_available():
         logger.warning("Page %d needs OCR but Tesseract is not installed", page.number + 1)
         return ""
-    pixmap = page.get_pixmap(dpi=OCR_DPI, colorspace=pymupdf.csGRAY)
-    image = Image.frombytes("L", (pixmap.width, pixmap.height), pixmap.samples)
-    return str(pytesseract.image_to_string(image))
+    with tempfile.TemporaryDirectory() as folder:
+        image = Path(folder) / "page.png"
+        page.get_pixmap(dpi=OCR_DPI, colorspace=pymupdf.csGRAY).save(image)
+        # Tesseract reads the file while this process holds no copy of the page image.
+        return str(pytesseract.image_to_string(str(image)))
 
 
 def parse_page(page: pymupdf.Page, plumber_page: PlumberPage, ocr: OcrFn) -> ParsedPage:
@@ -148,19 +153,35 @@ def count_pages(content: bytes) -> int:
         return int(pdf.page_count)
 
 
-def parse_pdf(path: Path, ocr: OcrFn = ocr_page) -> list[ParsedPage]:
+def open_pdf(path: Path) -> pymupdf.Document:
+    """The PDF, open to read its pages; PdfError, with a reason fit for users, if it can't be."""
     try:
         pdf = pymupdf.open(path, filetype="pdf")
     except (pymupdf.FileDataError, pymupdf.EmptyFileError) as exc:
         raise PdfError("The file could not be read as a PDF.") from exc
-    with pdf:
-        if pdf.needs_pass:
-            raise PdfError("This PDF is password-protected.")
-        with pdfplumber.open(path) as plumber:
-            parsed = []
-            for page in pdf.pages():
-                plumber_page = plumber.pages[page.number]
-                parsed.append(parse_page(page, plumber_page, ocr))
-                # pdfplumber keeps every page's layout until closed: memory would grow per page.
-                plumber_page.close()
-            return parsed
+    if pdf.needs_pass:
+        pdf.close()
+        raise PdfError("This PDF is password-protected.")
+    return pdf
+
+
+def scanned_pages(path: Path) -> list[bool]:
+    """For each page, whether it has (almost) no text layer: a quick estimate of which need OCR."""
+    with open_pdf(path) as pdf:
+        return [len(page.get_text().strip()) < OCR_MIN_CHARS for page in pdf.pages()]
+
+
+def parse_pdf(
+    path: Path, ocr: OcrFn = ocr_page, on_page: PageDone | None = None
+) -> list[ParsedPage]:
+    """Every page's text; `on_page` is called with each page as soon as it is parsed."""
+    with open_pdf(path) as pdf, pdfplumber.open(path) as plumber:
+        parsed = []
+        for page in pdf.pages():
+            plumber_page = plumber.pages[page.number]
+            parsed.append(parse_page(page, plumber_page, ocr))
+            # pdfplumber keeps every page's layout until closed: memory would grow per page.
+            plumber_page.close()
+            if on_page is not None:
+                on_page(parsed[-1])
+        return parsed

@@ -17,6 +17,7 @@ from app.ingest.indexer import (
     remove_document,
     upsert_vectors,
 )
+from app.ingest.parser import PageDone, ParsedPage, parse_pdf
 from app.models import Chunk, Document, DocumentStatus
 from app.retrieval.bm25 import BM25Index
 from app.vector_store import get_qdrant
@@ -149,7 +150,19 @@ class GatedEmbedder(HashEmbedder):
         return super().embed_documents(texts)
 
 
-def test_ingestion_reports_progress_batch_by_batch(
+def test_parse_milestones_weigh_a_scanned_page_by_its_ocr() -> None:
+    text = indexer.parse_milestones([False, False, False])
+    scanned = indexer.parse_milestones([True, True, True])
+    mixed = indexer.parse_milestones([False, True, False])
+
+    assert text == sorted(text)
+    assert scanned == sorted(scanned)
+    assert text[-1] < 0.15  # parsing text is quick: embedding is most of the work
+    assert scanned[-1] > 0.8  # OCR is most of the work
+    assert mixed[1] - mixed[0] > 10 * (mixed[2] - mixed[1])
+
+
+def test_ingestion_reports_progress_page_by_page_then_batch_by_batch(
     fixture_pdf: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     document_id = add_document(fixture_pdf)
@@ -157,13 +170,27 @@ def test_ingestion_reports_progress_batch_by_batch(
     monkeypatch.setattr(indexer, "get_embedder", lambda: embedder)
     monkeypatch.setenv("EMBED_BATCH_SIZE", "1")
     get_settings.cache_clear()
+    parsed: list[float] = []
+
+    def recording_parse(path: Path, on_page: PageDone | None = None) -> list[ParsedPage]:
+        assert on_page is not None
+
+        def after(page: ParsedPage) -> None:
+            on_page(page)
+            parsed.append(status_of(document_id)[1])
+
+        return parse_pdf(path, ocr=lambda page: "", on_page=after)
+
+    monkeypatch.setattr(indexer, "parse_pdf", recording_parse)
 
     ingest_document(document_id)
 
+    milestones = indexer.parse_milestones([False, False, True])  # the fixture's page 3 is a scan
     status, progress = status_of(document_id)
     assert (status, progress) == (DocumentStatus.READY, 1.0)
+    assert parsed == pytest.approx(milestones, abs=1e-3)
     assert len(embedder.seen) > 1
-    assert embedder.seen[0] == indexer.PARSED_SHARE
+    assert embedder.seen[0] == pytest.approx(milestones[-1], abs=1e-3)
     assert embedder.seen == sorted(embedder.seen)
     assert embedder.seen[-1] < 1.0
 

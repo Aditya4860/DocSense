@@ -162,7 +162,7 @@ jobs:
         run: |
           trap 'echo "::error title=Scanned upload check failed at line $LINENO::state=${state:-none} \
             api $(docker inspect -f "running={{.State.Running}} oom={{.State.OOMKilled}}" api) \
-            peak=$(cat peak.txt 2>/dev/null) threads=${max_threads:-?} one page: ${one_page:-?} \
+            peak=$(cat peak.txt 2>/dev/null) MB progress seen: ${seen:-none} \
             $(docker logs --tail 40 api 2>&1 \
             | grep -iE "error|exception|traceback|failed|killed|ocr" | tail -8 | tr "\n" " " \
             | cut -c1-1500)"' ERR
@@ -172,57 +172,41 @@ jobs:
             [scan.new_page(width=p.rect.width, height=p.rect.height).insert_image(p.rect, \
             pixmap=p.get_pixmap(dpi=200, colorspace=pymupdf.csGRAY)) for p in src.pages(4, 9)]; \
             sys.stdout.buffer.write(scan.tobytes(deflate=True))" > scanned.pdf
-          # One page OCR'd by Tesseract alone under the same limits, with the image's one thread and
-          # with OpenMP's default (a thread per CPU of the runner).
-          one_page=$(docker run --rm -i $LIMITS -v "$PWD/scanned.pdf:/tmp/scanned.pdf:ro" \
-            docsense-render sh -s <<'SH' | tr '\n' ' '
-          python -c "import pymupdf; pymupdf.open('/tmp/scanned.pdf')[0].get_pixmap(dpi=300, \
-            colorspace=pymupdf.csGRAY).save('/tmp/page.png')"
-          for threads in 1 default; do
-            start=$(date +%s)
-            if [ "$threads" = 1 ]; then timeout 300 tesseract /tmp/page.png - > /dev/null 2>&1
-            else timeout 300 env -u OMP_THREAD_LIMIT tesseract /tmp/page.png - > /dev/null 2>&1; fi
-            echo "threads=$threads exit=$? $(( $(date +%s) - start )) s;"
-          done
-          SH
-          )
-          echo "one page: $one_page"
           # Tesseract runs as a child process, so the API's own high-water mark would miss it: sample
-          # the container's memory from the host (taking no CPU from the container) every 0.2 s.
+          # the container's anonymous memory, which the kernel cannot reclaim, from the host (taking
+          # no CPU from the container) every 0.2 s.
           cg=$(find /sys/fs/cgroup -maxdepth 3 -type d -name "*$(docker inspect -f '{{.Id}}' api)*" | head -1)
           test -r "$cg/memory.stat"
-          sample() { awk '$1 == "anon" {a = $2} $1 == "file_mapped" {f = $2} \
-            END {print int(a / 1048576), int(f / 1048576)}' "$cg/memory.stat"; }
-          read -r anon_before mapped_before <<< "$(sample)"
-          echo "$anon_before $mapped_before" > peak.txt
-          (top=0; while :; do read -r a f <<< "$(sample)"; if [ $((a + f)) -gt "$top" ]; then
-            top=$((a + f)); echo "$a $f" > peak.txt; fi; sleep 0.2; done) &
+          anon() { awk '$1 == "anon" {print int($2 / 1048576)}' "$cg/memory.stat"; }
+          before=$(anon)
+          echo "$before" > peak.txt
+          (top=0; while :; do a=$(anon); if [ "$a" -gt "$top" ]; then top=$a; echo "$a" > peak.txt; fi
+            sleep 0.2; done) &
           sampler=$!
           visitor='X-Visitor-Id: ci-scanner-0123456789'
-          max_threads=0
+          seen=""
           start=$(date +%s)
           curl -sf -H "$visitor" -F 'files=@scanned.pdf;type=application/pdf' localhost:8000/documents
           for i in $(seq 1 90); do
             state=$(curl -sf -H "$visitor" localhost:8000/documents | python3 -c "import json,sys; \
               print(next(f\"{d['status']} {d['progress']} chunks={d['chunk_count']}\" \
               for d in json.load(sys.stdin) if d['name'] == 'scanned.pdf'))")
-            threads=$(docker top api -o nlwp,comm | awk '$2 == "tesseract" {print $1}' | sort -n | tail -1)
-            echo "$(( $(date +%s) - start )) s: $state; tesseract threads: ${threads:-none}"
-            if [ "${threads:-0}" -gt "$max_threads" ]; then max_threads=$threads; fi
+            echo "$(( $(date +%s) - start )) s: $state"
+            case "$state" in processing*) seen="$seen $(echo "$state" | cut -d' ' -f2)";; esac
             case "$state" in ready*|failed*) break;; esac
             sleep 10
           done
           kill "$sampler"
           case "$state" in ready*) ;; *) false;; esac
           took=$(( $(date +%s) - start ))
-          read -r anon mapped < peak.txt
+          peak=$(cat peak.txt)
           echo "::notice title=Scanned upload at 0.1 CPU::5 OCR'd pages in $took s \
-            ($((took / 5)) s a page, so ~$((took * 30 / 5 / 60)) min for 30); container peak $anon MB \
-            anonymous (API and Tesseract) + $mapped MB mapped files, from $anon_before + \
-            $mapped_before MB before the upload; tesseract threads seen: $max_threads; \
-            one page alone: $one_page"
+            ($((took / 5)) s a page, so ~$((took * 30 / 5 / 60)) min for 30); container peak $peak MB \
+            anonymous (API and Tesseract), $before MB before the upload; progress seen:$seen"
+          # The bar moves page by page while OCR runs, rather than waiting at 0% until embedding.
+          test "$(echo "$seen" | tr ' ' '\n' | grep -v '^$' | sort -u | wc -l)" -ge 3
           test "$(docker inspect -f '{{.State.OOMKilled}}' api)" = false
-          test $((anon + mapped)) -lt 490
+          test "$peak" -lt 490
           # Read the OCR'd text back from the stopped API's storage and compare it with the originals.
           docker stop api
           docker commit api docsense-scanned

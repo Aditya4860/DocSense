@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pymupdf
+import pytesseract
 import pytest
 from pdfplumber.page import Page as PlumberPage
 
@@ -13,6 +14,7 @@ from app.ingest.parser import (
     count_pages,
     covers_its_text,
     parse_pdf,
+    scanned_pages,
     table_to_markdown,
     tesseract_available,
 )
@@ -77,6 +79,41 @@ def test_real_ocr_reads_scanned_page(fixture_pdf: Path) -> None:
 
     assert scanned.ocr
     assert SCANNED_SENTENCE.lower() in scanned.text.lower()
+
+
+def test_flags_the_pages_without_a_text_layer(fixture_pdf: Path) -> None:
+    assert scanned_pages(fixture_pdf) == [False, False, True]
+
+
+def test_reports_each_page_as_soon_as_it_is_parsed(fixture_pdf: Path) -> None:
+    seen: list[int] = []
+
+    pages = parse_pdf(fixture_pdf, RecordingOcr(), lambda page: seen.append(page.number))
+
+    assert seen == [page.number for page in pages] == [1, 2, 3]
+
+
+def test_ocr_hands_tesseract_the_page_as_a_file_and_removes_it(
+    fixture_pdf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The process keeps no copy of the 300-dpi page image while Tesseract runs."""
+    images: list[tuple[str, bool]] = []
+
+    def fake_image_to_string(image: object) -> str:
+        assert isinstance(image, str)
+        images.append((image, Path(image).is_file()))
+        return "Recognised text"
+
+    monkeypatch.setattr(parser, "tesseract_available", lambda: True)
+    monkeypatch.setattr(pytesseract, "image_to_string", fake_image_to_string)
+    with pymupdf.open(fixture_pdf) as pdf:
+        text = parser.ocr_page(pdf[2])
+
+    [(image, existed)] = images
+    assert text == "Recognised text"
+    assert existed
+    assert image.endswith(".png")
+    assert not Path(image).exists()
 
 
 def test_rejects_a_file_that_is_not_a_pdf(tmp_path: Path) -> None:
