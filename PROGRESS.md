@@ -111,8 +111,11 @@ All phases pass. Optional follow-ups:
    unanswerable, all 29 held out) come one at a time as the quota refills, about 25 hours: in
    backend/, repeat `uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 1`
    every 870 s until it reports 0 questions still missing (a background loop runs it).
-   Baselines rerun retrieval-only with today's code: `hybrid` matches the 2026-12-21 run on all
-   243 questions; `hybrid_rerank` was still running at commit time.
+   Baselines rerun retrieval-only with today's code match the 2026-12-21 `hybrid` and
+   `hybrid_rerank` runs on all 243 questions (hits, ranks, refusals), so those stay the
+   baselines; the reruns were deleted, as they overlapped and their latencies are not comparable.
+   Run the `_restate` configs one at a time on an idle machine; their latency leaves out the
+   restatement call (about 3 s live, 5 s timeout).
    Then `python -m eval.run --config hybrid_restate --retrieval-only` and
    `hybrid_rerank_restate` (no new requests), compared per question group (id prefix q, u, e, d)
    with the latest `hybrid` / `hybrid_rerank` runs: (b) the documents' wording must lose nothing;

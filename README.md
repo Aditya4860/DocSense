@@ -459,6 +459,11 @@ be traced from the browser's network panel to the server log.
   design decisions, what failed and what changed, limitations, run-locally and deploy steps. CI
   runs the quick start on a clean machine (`docker compose up --build` with an LLM in `.env`)
   and requires a cited answer within 10 minutes: it takes about 3.
-- In progress: restating each question in the documents' terms before search
-  (`RESTATE_MODEL`, built and tested, off by default and on the demo) until it is measured on
-  the documents' own wording and the 29 held-out questions (see "Design decisions").
+- Open: restating each question in the documents' terms before search (`RESTATE_MODEL`, built
+  and tested, off by default and on the demo; see "Design decisions"). It is turned on only if,
+  over the whole test set, it loses nothing on the documents' own wording and helps the 29
+  held-out questions. The test set's restatements are being stored from gpt-oss-20b's free
+  quota, which refills one request every 14.4 minutes
+  (`uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 1` until it reports 0
+  missing); then `uv run python -m eval.run --config hybrid_restate --retrieval-only` and the
+  same for `hybrid_rerank_restate` measure it with no further requests.
