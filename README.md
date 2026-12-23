@@ -346,7 +346,8 @@ rate @5 (documents' wording or everyday) drops more than 3 points below
   access to it, and a visitor's PDF opens for anyone given its unlisted file link. Those uploads
   live on Render's wiped-on-sleep disk and are deleted after two hours anyway.
 - Indexing an upload on the demo's 0.1 CPU is slow (embedding dominates): a 20-page PDF takes
-  40-100 s, hence the 30-page limit and the progress shown while it runs.
+  40-100 s, hence the 30-page limit and the progress shown while it runs. Scanned pages are
+  slower still: OCR takes 20-30 s a page there, so a 30-page scan needs 10-15 minutes.
 - Answers cite pages, not exact lines; the viewer highlights the cited passage within the page.
 
 ## Deploy

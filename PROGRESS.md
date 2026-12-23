@@ -119,6 +119,17 @@ All phases pass. Optional follow-ups:
    (`readyScope`), so a deleted document's link searches everything rather than nothing. Checked
    in Edge against a demo-mode API with a stub LLM: the link appears once the upload is ready,
    both sources of a scoped question come from the upload, mobile has no horizontal overflow.
+9. Done 2026-12-23: scanned uploads tested in the Render-size container (CI render-image job,
+   0.1 CPU / 512 MB): a 5-page PDF of page pictures, every page OCR'd. Found and fixed:
+   Debian's Tesseract (OpenMP) started a thread per runner CPU, and under the CPU quota the
+   threads starved each other (one page: 226 s against 19 s with OMP_THREAD_LIMIT=1, now set in
+   the image); progress sat at 0% through OCR (now weighted per page: a cheap first pass finds the
+   pages without a text layer, `parse_milestones` in the indexer); the API held two copies of the
+   300-dpi page image while Tesseract ran (now the page goes to Tesseract as a PNG file). Result:
+   5 pages in 113-142 s (22-28 s a page, so 10-15 min for 30), container peak 478 MB of
+   anonymous memory (API and Tesseract, sampled from the host's cgroup) against 386 MB before,
+   OCR'd text holds at least 90% of each original page's words (100% locally), and a search
+   restricted to the scan finds the right page.
 
 Deployment (2026-12-21): backend on Render free (https://docsense-api-crfb.onrender.com; the user
 cannot use paid plans; Hugging Face Docker Spaces now need PRO), frontend on Vercel
