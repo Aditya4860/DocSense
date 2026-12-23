@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.ingest import indexer
 from app.main import create_app
 from app.retrieval import pipeline
-from eval import index, run
+from eval import index, restatements, run
 from tests.helpers import (
     EVAL_QUESTIONS,
     FakeReranker,
@@ -34,6 +34,7 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv("EVAL_REQUEST_INTERVAL", "0")  # a local .env may pace a free tier
     monkeypatch.setenv("SYNONYMS_FILE", "")  # tests that expand queries name their own list
     monkeypatch.setenv("RESTATE_MODEL", "")  # chat tests that restate questions turn it on
+    monkeypatch.setattr(restatements, "CACHE_PATH", tmp_path / "restatements.jsonl")
     reset_caches()
     yield
     reset_caches()

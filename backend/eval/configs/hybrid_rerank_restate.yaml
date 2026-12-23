@@ -1,0 +1,10 @@
+label: Hybrid + rerank, restated
+description: Hybrid + rerank, with each question also restated in the documents' terms by a small LLM (RESTATE_MODEL)
+chunk_size: 512
+chunk_overlap: 64
+retrieval_mode: hybrid_rerank
+top_k: 5
+embedding_model: BAAI/bge-small-en-v1.5
+# Restatements are cached in data/restatements.jsonl, so only new questions call this model.
+restate_model: openai/gpt-oss-20b
+llm: ""  # "" = LLM_MODEL from .env; null = retrieval metrics only

@@ -126,6 +126,27 @@ async def test_a_run_expands_queries_when_a_list_is_set_and_its_config_allows(
 
 
 @pytest.mark.usefixtures("samples")
+async def test_a_restating_config_searches_with_each_questions_restatement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    restater = FakeLLM("What is the minimum length of a memorized secret?")
+    monkeypatch.setattr(run, "get_llm", lambda model="": restater)
+    reranker = FakeReranker()
+    monkeypatch.setattr(pipeline, "get_reranker", lambda: reranker)
+    question = EVAL_QUESTIONS[0]
+    monkeypatch.setattr(run, "load_testset", lambda: [question])
+
+    result = await run.run_config("hybrid_rerank_restate", None, retrieval_only=True)
+
+    assert result.status == EvalRunStatus.DONE
+    assert result.config["restate_model"] == "openai/gpt-oss-20b"
+    assert len(restater.calls) == 1
+    assert reranker.queries == [
+        f"{question.question} What is the minimum length of a memorized secret?"
+    ]
+
+
+@pytest.mark.usefixtures("samples")
 async def test_vector_mode_without_llm_makes_no_refusal_decision() -> None:
     result = await run.run_config("vector", None, retrieval_only=True)
 

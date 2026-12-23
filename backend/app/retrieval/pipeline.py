@@ -114,6 +114,7 @@ def retrieve(
     document_ids: Sequence[str] | None = None,
     rerank_pool: int = RERANK_POOL,
     synonyms: Synonyms | None = None,
+    restated: str | None = None,
 ) -> list[Candidate]:
-    shortlist = search(space, query, mode, top_k, document_ids, rerank_pool, synonyms)
-    return finalise(query, mode, shortlist, top_k, synonyms)
+    shortlist = search(space, query, mode, top_k, document_ids, rerank_pool, synonyms, restated)
+    return finalise(query, mode, shortlist, top_k, synonyms, restated)

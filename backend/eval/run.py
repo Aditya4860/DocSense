@@ -10,8 +10,8 @@ import argparse
 import asyncio
 import logging
 import time
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from sqlmodel import Session, col, delete, select
 
@@ -30,6 +30,7 @@ from eval.config import EvalConfig, load_config
 from eval.index import ensure_index, sample_pdfs
 from eval.llm_calls import PacedLLM, Pacer
 from eval.metrics import PageRef, hit_at_k, judge_answer, reciprocal_rank, summarize
+from eval.restatements import restatements
 from eval.testset import EvalQuestion, load_testset, spread
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,8 @@ class RunContext:
     judge: PacedLLM | None
     min_score: float
     synonyms: Synonyms | None
+    # Each question's restatement (configs with `restate_model`), by question text.
+    restated: Mapping[str, str | None] = field(default_factory=dict)
     # Retrieval is CPU-bound: one question at a time, so concurrency doesn't skew its latency.
     retrieval_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -145,8 +148,9 @@ async def evaluate(run_id: str, question: EvalQuestion, ctx: RunContext) -> Eval
     mode, top_k, pool = ctx.config.retrieval_mode, ctx.config.top_k, ctx.config.rerank_pool
     async with ctx.retrieval_lock:
         started = time.perf_counter()
+        restated = ctx.restated.get(question.question)
         candidates = await asyncio.to_thread(
-            retrieve, ctx.space, question.question, mode, top_k, None, pool, ctx.synonyms
+            retrieve, ctx.space, question.question, mode, top_k, None, pool, ctx.synonyms, restated
         )
         seconds = time.perf_counter() - started
     result = retrieval_result(run_id, question, candidates, top_k)
@@ -190,6 +194,11 @@ def finish_run(run_id: str, error: str | None = None) -> EvalRun:
         return run
 
 
+async def restate_all(model: str, questions: Sequence[EvalQuestion]) -> dict[str, str | None]:
+    llm = PacedLLM(get_llm(model), Pacer(get_settings().eval_request_interval))
+    return await restatements(llm, [question.question for question in questions])
+
+
 async def evaluate_all(run_id: str, questions: Sequence[EvalQuestion], ctx: RunContext) -> None:
     """Up to EVAL_CONCURRENCY questions at once (LLM calls wait on network, not CPU)."""
     slots = asyncio.Semaphore(get_settings().eval_concurrency)
@@ -214,6 +223,8 @@ async def execute_run(
         if run is None:
             raise LookupError(f"Eval run {run_id} was deleted")
         ctx = await asyncio.to_thread(build_context, run, config, rebuild)
+        if config.restate_model:
+            ctx = replace(ctx, restated=await restate_all(config.restate_model, questions))
         await evaluate_all(run_id, questions, ctx)
     except Exception as exc:
         logger.exception("Eval run %s failed", run_id)

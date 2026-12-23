@@ -40,6 +40,11 @@ async def standalone_question(
     return rewritten.strip().strip('"').strip() or question
 
 
+def clean_restatement(reply: str) -> str | None:
+    """The reply on one line with ASCII hyphens; None if the model wrote nothing."""
+    return UNICODE_HYPHENS_RE.sub("-", " ".join(reply.split())) or None
+
+
 async def restated_question(question: str, llm: LLMClient, usage: Usage) -> str | None:
     """The question in the documents' terms, on one line; None if the LLM fails or is slow."""
     try:
@@ -49,4 +54,4 @@ async def restated_question(question: str, llm: LLMClient, usage: Usage) -> str 
     except (LLMError, TimeoutError) as exc:
         logger.warning("Searching without a restatement: %s", str(exc) or "timed out")
         return None
-    return UNICODE_HYPHENS_RE.sub("-", " ".join(reply.split())) or None
+    return clean_restatement(reply)

@@ -78,10 +78,11 @@ def result_out(result: EvalResult) -> EvalResultOut:
     return EvalResultOut.model_validate(data)
 
 
-def display_order(config: EvalConfig) -> tuple[int, bool, int]:
-    """Simplest pipeline first (synonym expansion counts as a step), then larger chunks first."""
+def display_order(config: EvalConfig) -> tuple[int, bool, bool, int]:
+    """Simplest pipeline first (synonym expansion and restating count as steps), then larger
+    chunks first."""
     mode = get_args(RetrievalMode).index(config.retrieval_mode)
-    return mode, config.synonyms, -config.chunk_size
+    return mode, config.synonyms, bool(config.restate_model), -config.chunk_size
 
 
 @router.get("/configs")

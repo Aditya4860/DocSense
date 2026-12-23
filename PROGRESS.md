@@ -97,11 +97,21 @@ All phases pass. Optional follow-ups:
    restatement for both (shipped) 80 / 0.609; hybrid_rerank base 80 / 0.648, reranker on the
    question alone 79 / 0.672, reranker on question + restatement too (shipped) 82 / 0.704
    (fixed e001 e063 e066 e078 e084 e096, lost e036 e045 e080 e085).
-   Left, each needing gpt-oss-20b's daily 100 requests (about 97 used on 2026-12-23):
-   (b) restate the 98 dev questions in the documents' wording and check it costs none of them;
-   (c) then score the 29 held-out everyday questions (group "drafted") once, with the shipped
-   variant. Turn it on in render.yaml (`RESTATE_MODEL=openai/gpt-oss-20b`) only if both hold;
-   note the live demo then spends a restatement request per question from that model's quota.
+   The eval runner now restates too: configs `hybrid_restate` and `hybrid_rerank_restate`
+   (`restate_model: openai/gpt-oss-20b`), restatements cached in `data/restatements.jsonl` by
+   (model, prompt hash, question) and committed (`eval/restatements.py`; a failed call fails the
+   run). Seeded with the experiment's 95 rewordings (same model and prompt, same cleanup).
+   Left: 148 questions have no restatement yet (98 in the documents' wording, 21 unanswerable,
+   29 held out), and gpt-oss-20b allows 100 requests a day (about 97 used on 2026-12-23).
+   Day 1: `uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 98`
+   (test set order, so the first 98 of the 119 q-questions). Day 2: the same without --limit
+   (50 left), then `python -m eval.run --config hybrid_restate --retrieval-only` and
+   `hybrid_rerank_restate` (no new requests), compared with the latest `hybrid` / `hybrid_rerank`
+   runs: (b) the documents' wording must lose nothing; (c) the held-out column (d001-d029) is
+   the honest everyday number. The variant is fixed, so seeing both at once tunes nothing.
+   Turn it on in render.yaml (`RESTATE_MODEL=openai/gpt-oss-20b`) only if both hold, add the
+   runs to the snapshot; the live demo then spends a restatement request per question from that
+   model's quota.
 7. Done 2026-12-22: private, temporary uploads on the public demo (the user's choice over
    owner-only uploads or none). The browser keeps a random id and sends it as X-Visitor-Id; in
    demo mode documents and conversations store its sha256 (app/visitors.py), a visitor lists and

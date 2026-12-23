@@ -25,6 +25,9 @@ class EvalConfig(BaseModel):
     embedding_model: str
     # Expand queries with the SYNONYMS_FILE list (when one is set).
     synonyms: bool = True
+    # Restate each question with this model before searching, as RESTATE_MODEL does in the chat
+    # (eval/restatements.py); empty: off.
+    restate_model: str = ""
     llm: str | None = ""
 
 

@@ -77,9 +77,12 @@ export function ComparisonChart({
   runs: EvalRunSummary[];
   configs: EvalConfigInfo[];
 }) {
+  // Colours follow each config's place among the configs that have runs, so a config added
+  // without runs yet doesn't repaint the others or push one past the palette.
+  const charted = configs.filter((config) => runs.some((run) => run.config_name === config.name));
   const series: Series[] = runs.map((run) => {
-    const slot = configs.findIndex((config) => config.name === run.config_name);
-    return { name: run.config_name, label: configs[slot]?.label ?? run.config_name, color: seriesColor(slot) };
+    const slot = charted.findIndex((config) => config.name === run.config_name);
+    return { name: run.config_name, label: charted[slot]?.label ?? run.config_name, color: seriesColor(slot) };
   });
   const topK = runs[0]?.config.top_k ?? 5;
   const measured = CHART_METRICS.filter((metric) =>

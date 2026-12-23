@@ -137,7 +137,10 @@ other question uses, and hand-checked before any retrieval ran: 16 of 45 drafts 
 most because another page answers them too.
 
 Each config in `backend/eval/configs/` is run over the whole set with the same retrieval,
-guardrail, prompt and citation code the chat uses:
+guardrail, prompt and citation code the chat uses. The two `_restate` configs first restate each
+question with a small LLM, as `RESTATE_MODEL` does in the chat; the restatements are kept in
+`backend/data/restatements.jsonl` (by model, prompt and question), so a run repeats exactly and
+only questions not stored yet cost an LLM request.
 
 | Metric | How it is measured |
 |---|---|
@@ -434,8 +437,8 @@ be traced from the browser's network panel to the server log.
   `docs/screenshots/`.
 - Phase 4 (evaluation): done. A hand-checked 243-question test set (95 everyday rewordings and 29
   held-out everyday questions), hit rate @5 for both wordings, MRR, refusal
-  accuracy, latency, cost and an LLM judge (correctness, faithfulness) with a fixed rubric; eight
-  YAML configs (two with the synonym list off) run from the CLI or the Evaluation page (stat cards with change vs the previous
+  accuracy, latency, cost and an LLM judge (correctness, faithfulness) with a fixed rubric; ten
+  YAML configs (two with the synonym list off, two restating questions) run from the CLI or the Evaluation page (stat cards with change vs the previous
   run, a comparison chart, run history and per-question results); a CI gate fails the build when
   either retrieval hit rate drops more than 3 points. LLM-judged runs of both hybrid configs on a
   40-question subset (gpt-oss-120b answering, qwen3.8-27b judging).
