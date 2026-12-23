@@ -112,7 +112,7 @@ export function metricValue(run: EvalRunSummary, key: EvalMetricKey): number | n
 const SERIES_SLOTS = 8;
 
 /**
- * A config's chart colour follows its position in the config list, never its rank.
+ * A config's chart colour follows its position among the charted configs, never its rank.
  * Hues are never reused: configs past the eighth share a neutral grey.
  */
 export function seriesColor(slot: number): string {

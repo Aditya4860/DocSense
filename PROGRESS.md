@@ -101,6 +101,9 @@ All phases pass. Optional follow-ups:
    (`restate_model: openai/gpt-oss-20b`), restatements cached in `data/restatements.jsonl` by
    (model, prompt hash, question) and committed (`eval/restatements.py`; a failed call fails the
    run). Seeded with the experiment's 95 rewordings (same model and prompt, same cleanup).
+   The dashboard lists each `_restate` config right after its base and draws it in the base's
+   colour with a 45° hatch (`restates` in `/eval/configs`; checked with stand-in runs in light
+   and dark), so the chart keeps eight colours for ten configs.
    Left: 148 questions have no restatement yet (98 in the documents' wording, 21 unanswerable,
    29 held out), and gpt-oss-20b allows 100 requests a day (about 97 used on 2026-12-23).
    Day 1: `uv run python -m eval.restatements --model openai/gpt-oss-20b --limit 98`

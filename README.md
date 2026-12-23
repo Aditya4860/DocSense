@@ -140,7 +140,9 @@ Each config in `backend/eval/configs/` is run over the whole set with the same r
 guardrail, prompt and citation code the chat uses. The two `_restate` configs first restate each
 question with a small LLM, as `RESTATE_MODEL` does in the chat; the restatements are kept in
 `backend/data/restatements.jsonl` (by model, prompt and question), so a run repeats exactly and
-only questions not stored yet cost an LLM request.
+only questions not stored yet cost an LLM request. On the dashboard chart a restating config
+sits right after the config it restates, in that config's colour with a diagonal hatch
+(`/eval/configs` names it in `restates`), so ten configs still fit the eight chart colours.
 
 | Metric | How it is measured |
 |---|---|

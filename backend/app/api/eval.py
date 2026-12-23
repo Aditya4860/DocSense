@@ -1,5 +1,6 @@
 """Evaluation endpoints: start a run of a named config, list runs, read per-question results."""
 
+from collections.abc import Sequence
 from typing import Annotated, Any, get_args
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
@@ -24,6 +25,8 @@ class EvalConfigInfo(BaseModel):
     retrieval_mode: str
     chunk_size: int
     top_k: int
+    # The config this one adds question restatement to (the chart draws it in that one's colour).
+    restates: str | None = None
 
 
 class StartRunRequest(BaseModel):
@@ -78,18 +81,35 @@ def result_out(result: EvalResult) -> EvalResultOut:
     return EvalResultOut.model_validate(data)
 
 
-def display_order(config: EvalConfig) -> tuple[int, bool, bool, int]:
-    """Simplest pipeline first (synonym expansion and restating count as steps), then larger
-    chunks first."""
+def display_order(config: EvalConfig) -> tuple[int, bool, int, int, bool]:
+    """Simplest pipeline first (synonym expansion counts as a step), then larger chunks and
+    rerank pools first; a config that restates questions right after the one it varies."""
     mode = get_args(RetrievalMode).index(config.retrieval_mode)
-    return mode, config.synonyms, bool(config.restate_model), -config.chunk_size
+    size = (-config.chunk_size, -config.rerank_pool)
+    return mode, config.synonyms, *size, bool(config.restate_model)
+
+
+def pipeline_without_restating(config: EvalConfig) -> dict[str, Any]:
+    return config.model_dump(exclude={"name", "label", "description", "restate_model"})
+
+
+def restated_config(config: EvalConfig, configs: Sequence[EvalConfig]) -> str | None:
+    """The config that is the same as `config` without restatement, if there is one."""
+    if not config.restate_model:
+        return None
+    same = pipeline_without_restating(config)
+    bases = (c for c in configs if not c.restate_model and pipeline_without_restating(c) == same)
+    return next((c.name for c in bases), None)
 
 
 @router.get("/configs")
 def list_configs() -> list[EvalConfigInfo]:
     configs = sorted((load_config(name) for name in config_names()), key=display_order)
     return [
-        EvalConfigInfo.model_validate(config.model_dump() | {"label": config.label or config.name})
+        EvalConfigInfo.model_validate(
+            config.model_dump()
+            | {"label": config.label or config.name, "restates": restated_config(config, configs)}
+        )
         for config in configs
     ]
 

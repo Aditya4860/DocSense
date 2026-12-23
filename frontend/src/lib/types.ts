@@ -101,6 +101,8 @@ export interface EvalConfigInfo {
   retrieval_mode: string;
   chunk_size: number;
   top_k: number;
+  /** The config this one adds question restatement to, if any. */
+  restates: string | null;
 }
 
 export type EvalRunStatus = "running" | "done" | "failed";

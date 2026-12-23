@@ -13,17 +13,26 @@ def test_configs_are_listed_simplest_first(client: TestClient) -> None:
     configs = client.get("/eval/configs").json()
     names = [c["name"] for c in configs]
 
-    assert names[:6] == [
+    assert names[:8] == [
         "vector",
         "hybrid_no_synonyms",
         "hybrid",
         "hybrid_restate",
         "hybrid_rerank_no_synonyms",
         "hybrid_rerank",
+        "hybrid_rerank_restate",
+        "hybrid_rerank_pool10",
     ]
     assert names.index("hybrid_rerank_chunk256") < names.index("hybrid_rerank_chunk128")
-    assert names[-1] == "hybrid_rerank_restate"
     assert configs[5]["label"] == "Hybrid + rerank"
+
+
+def test_a_restating_config_names_the_config_it_restates(client: TestClient) -> None:
+    restates = {c["name"]: c["restates"] for c in client.get("/eval/configs").json()}
+
+    assert restates.pop("hybrid_restate") == "hybrid"
+    assert restates.pop("hybrid_rerank_restate") == "hybrid_rerank"
+    assert set(restates.values()) == {None}
 
 
 def test_run_executes_in_the_background_and_reports_results(
